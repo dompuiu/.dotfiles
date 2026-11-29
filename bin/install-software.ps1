@@ -5,7 +5,7 @@
 .DESCRIPTION
   Tries each source in order: winget first, then mise for Node, Python,
   Rust, herdr, tuios, opencode, tree-sitter and rtk, and hand-installs only
-  the last resort (PowerShell 7, tuicr), the FiraCode Nerd Font and the npx
+  the last resort (PowerShell 7, tuicr), the FiraCode Nerd Font and the pnpx
   agent skills.
   Node, Python, Rust and fnm previously installed with winget are removed so
   there is one copy. Safe to re-run: missing tools are installed and
@@ -22,7 +22,7 @@
   Skip the optional tools (pnpm, Rust via mise).
 
 .PARAMETER SkipSkills
-  Skip the npx agent skills.
+  Skip the pnpx agent skills.
 
 .PARAMETER SkipFont
   Do not install the FiraCode Nerd Font.
@@ -400,16 +400,17 @@ public static class DotfilesFontApi {
 }
 
 function Install-Skills {
-    if (-not (Get-Command npx -ErrorAction SilentlyContinue)) {
-        Write-Warning 'npx was not found; skipping the agent skills.'
+    if (-not (Get-Command pnpx -ErrorAction SilentlyContinue)) {
+        Write-Warning 'pnpx was not found; skipping the agent skills.'
         return
     }
-    # The trailing -y (or --force) is for the tool; npx's -y only skips its own prompt.
-    Invoke-Native 'skill ui-ux-pro-max' 'npx' @('-y', 'ui-ux-pro-max-cli', 'init', '--ai', 'universal', '--global', '--force')
-    Invoke-Native 'skill impeccable' 'npx' @('-y', 'impeccable', 'install', '--scope=global', '-y')
-    Invoke-Native 'skill mattpocock/skills' 'npx' @('-y', 'skills', 'add', 'mattpocock/skills', '-g', '-y')
-    Invoke-Native 'skill addyosmani/agent-skills' 'npx' @('-y', 'skills', 'add', 'addyosmani/agent-skills', '-g', '-y')
-    Invoke-Native 'skill plannotator-tui' 'npx' @('-y', 'skills', 'add', 'plannotator/herdr-annotate', '--skill', 'plannotator-tui', '-g', '-y')
+    # The trailing -y (or --force) is for the tool; pnpx's -y only skips its own prompt.
+    Invoke-Native 'skill ui-ux-pro-max' 'pnpx' @('-y', 'ui-ux-pro-max-cli', 'init', '--ai', 'universal', '--global', '--force')
+    Invoke-Native 'skill impeccable' 'pnpx' @('-y', 'impeccable', 'install', '--scope=global', '-y')
+    Invoke-Native 'skill pstack' 'pnpx' @('-y', 'skills', 'add', 'backnotprop/pstack', '-g', '--copy', '-y', '--skill', '*')
+    Invoke-Native 'skill mattpocock/skills' 'pnpx' @('-y', 'skills', 'add', 'mattpocock/skills', '-g', '-y')
+    Invoke-Native 'skill addyosmani/agent-skills' 'pnpx' @('-y', 'skills', 'add', 'addyosmani/agent-skills', '-g', '-y')
+    Invoke-Native 'skill plannotator-tui' 'pnpx' @('-y', 'skills', 'add', 'plannotator/herdr-annotate', '--skill', 'plannotator-tui', '-g', '-y')
     Write-Host 'awesome-design-md has no installer; copy a DESIGN.md from'
     Write-Host 'https://github.com/VoltAgent/awesome-design-md when you want one.'
 }
