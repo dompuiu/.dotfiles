@@ -142,6 +142,7 @@ Two failures in a row on one concept → stop quizzing, re-teach in ≤6 lines f
 | `quiz me on <book>` | resume from `PROGRESS.md`, weakest chapter first |
 | `where am I in <book>` | read `PROGRESS.md`, report 3 lines |
 | `build my study page` | `scripts/build_page.py` |
+| I want summaries instead of quizzing | switch to the `book-digest` skill on the same workspace |
 
 ## Anti-patterns
 
