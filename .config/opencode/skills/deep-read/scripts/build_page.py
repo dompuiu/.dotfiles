@@ -165,6 +165,20 @@ def parse_progress(text: str) -> tuple[list[dict], str]:
     return rows, nxt
 
 
+def parse_index(text: str) -> dict[str, dict]:
+    """Chapter list from source/00-index.md, used before MAP.md exists."""
+    out: dict[str, dict] = {}
+    for line in text.splitlines():
+        s = line.strip()
+        if not s.startswith("|"):
+            continue
+        cells = [c.strip() for c in s.strip("|").split("|")]
+        if len(cells) < 2 or not cells[0].isdigit():
+            continue
+        out[f"ch{int(cells[0]):02d}"] = {"title": cells[1], "fields": {}}
+    return out
+
+
 def parse_plan(text: str) -> list[tuple[str, str]]:
     items = []
     for line in text.splitlines():
@@ -270,12 +284,19 @@ def main() -> None:
     q_text = read(root / "QUESTIONS.md")
     p_text = read(root / "PROGRESS.md")
 
+    maps: dict[str, dict] = {}
+    notes: dict[str, dict] = {}
+    questions: dict[str, list] = {}
+
     if not any([map_text, notes_text, q_text]):
-        print(f"error: no MAP.md, NOTES.md or QUESTIONS.md in {root}", file=sys.stderr)
-        raise SystemExit(1)
+        index_text = read(root / "source" / "00-index.md")
+        if not index_text:
+            print(f"error: no MAP.md, NOTES.md or QUESTIONS.md in {root}", file=sys.stderr)
+            raise SystemExit(1)
+        maps = parse_index(index_text)
 
     plan = parse_plan(plan_text)
-    maps = parse_map(map_text)
+    maps = parse_map(map_text) if map_text else maps
     notes = parse_notes(notes_text)
     questions = parse_questions(q_text)
     progress, next_step = parse_progress(p_text)
