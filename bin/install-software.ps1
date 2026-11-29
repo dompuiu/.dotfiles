@@ -22,7 +22,7 @@
   Skip the optional tools (pnpm, Rust via mise).
 
 .PARAMETER SkipSkills
-  Skip the pnpx agent skills.
+  Skip the agent skills (including Understand-Anything).
 
 .PARAMETER SkipFont
   Do not install the FiraCode Nerd Font.
@@ -399,18 +399,81 @@ public static class DotfilesFontApi {
     }
 }
 
-function Install-Skills {
-    if (-not (Get-Command pnpx -ErrorAction SilentlyContinue)) {
-        Write-Warning 'pnpx was not found; skipping the agent skills.'
+function Install-UnderstandAnything {
+    $uaDir    = Join-Path $HOME '.understand-anything\repo'
+    $uaPlugin = Join-Path $uaDir 'understand-anything-plugin'
+    $uaSkills = Join-Path $uaPlugin 'skills'
+
+    if (Test-Path (Join-Path $uaDir '.git')) {
+        # Shallow checkout, so this stays cheap enough to run on every install.
+        if (-not $InstallOnly) {
+            Invoke-Native 'update understand-anything' 'git' @('-C', $uaDir, 'pull', '--ff-only')
+        }
+    } elseif (Get-Command git -ErrorAction SilentlyContinue) {
+        New-Item -ItemType Directory -Force -Path (Split-Path $uaDir -Parent) | Out-Null
+        Invoke-Native 'clone understand-anything' 'git' @('clone', '--depth', '1', 'https://github.com/Egonex-AI/Understand-Anything.git', $uaDir)
+    } else {
+        Write-Warning 'git was not found; skipping Understand-Anything.'
         return
     }
-    # The trailing -y (or --force) is for the tool; pnpx's -y only skips its own prompt.
-    Invoke-Native 'skill ui-ux-pro-max' 'pnpx' @('-y', 'ui-ux-pro-max-cli', 'init', '--ai', 'universal', '--global', '--force')
-    Invoke-Native 'skill impeccable' 'pnpx' @('-y', 'impeccable', 'install', '--scope=global', '-y')
-    Invoke-Native 'skill pstack' 'pnpx' @('-y', 'skills', 'add', 'backnotprop/pstack', '-g', '--copy', '-y', '--skill', '*')
-    Invoke-Native 'skill mattpocock/skills' 'pnpx' @('-y', 'skills', 'add', 'mattpocock/skills', '-g', '-y')
-    Invoke-Native 'skill addyosmani/agent-skills' 'pnpx' @('-y', 'skills', 'add', 'addyosmani/agent-skills', '-g', '-y')
-    Invoke-Native 'skill plannotator-tui' 'pnpx' @('-y', 'skills', 'add', 'plannotator/herdr-annotate', '--skill', 'plannotator-tui', '-g', '-y')
+
+    if (-not (Test-Path $uaSkills)) {
+        Write-Warning "Understand-Anything skills not found at $uaSkills; skipping."
+        return
+    }
+
+    if ($WhatIfPreference) { Write-Host 'would: link the Understand-Anything skills'; return }
+    Write-Host '==> skill understand-anything'
+    try {
+        $target = Join-Path $HOME '.agents\skills'
+        New-Item -ItemType Directory -Force -Path $target | Out-Null
+        # Junctions, like the upstream installer: they need no Developer Mode.
+        foreach ($skill in Get-ChildItem -Path $uaSkills -Directory) {
+            $link = Join-Path $target $skill.Name
+            $existing = Get-Item -Force -ErrorAction SilentlyContinue $link
+            if ($existing) {
+                if (-not $existing.LinkType) {
+                    Write-Warning "$link exists and is not a link; leaving it alone."
+                    continue
+                }
+                $existing.Delete()
+            }
+            New-Item -ItemType Junction -Path $link -Target $skill.FullName | Out-Null
+        }
+        # The understand skill resolves the rest of the plugin (agents, scripts)
+        # through this link.
+        $rootLink = Join-Path $HOME '.understand-anything-plugin'
+        if (-not (Test-Path $rootLink)) {
+            New-Item -ItemType Junction -Path $rootLink -Target $uaPlugin | Out-Null
+        }
+        $script:Ok.Add('skill understand-anything')
+    } catch {
+        $script:Failed.Add('skill understand-anything')
+        Write-Warning "Failed: skill understand-anything - $($_.Exception.Message)"
+    }
+}
+
+function Install-Skills {
+    if (Get-Command pnpx -ErrorAction SilentlyContinue) {
+        # The trailing -y (or --force) is for the tool; pnpx's -y only skips its own prompt.
+        Invoke-Native 'skill ui-ux-pro-max' 'pnpx' @('-y', 'ui-ux-pro-max-cli', 'init', '--ai', 'universal', '--global', '--force')
+        Invoke-Native 'skill impeccable' 'pnpx' @('-y', 'impeccable', 'install', '--scope=global', '-y')
+        Invoke-Native 'skill pstack' 'pnpx' @('-y', 'skills', 'add', 'backnotprop/pstack', '-g', '--copy', '-y', '--skill', '*')
+        Invoke-Native 'skill mattpocock/skills' 'pnpx' @('-y', 'skills', 'add', 'mattpocock/skills', '-g', '-y')
+        Invoke-Native 'skill addyosmani/agent-skills' 'pnpx' @('-y', 'skills', 'add', 'addyosmani/agent-skills', '-g', '-y')
+        Invoke-Native 'skill plannotator-tui' 'pnpx' @('-y', 'skills', 'add', 'plannotator/herdr-annotate', '--skill', 'plannotator-tui', '-g', '-y')
+        # Name the agent: without it the CLI also targets agents that cannot take a
+        # global skill (PromptScript) and the run reports failures.
+        Invoke-Native 'skill archify' 'pnpx' @('-y', 'skills', 'add', 'https://archify.si', '--skill', 'archify', '--skill', 'archify-pr', '--agent', 'opencode', '-g', '--copy', '-y')
+        # archify ships its own doctor; it checks the copied renderers and assets.
+        $archifyDoctor = Join-Path $HOME '.agents\skills\archify\bin\archify.mjs'
+        if (Test-Path $archifyDoctor) {
+            Invoke-Native 'archify doctor' 'node' @($archifyDoctor, 'doctor')
+        }
+    } else {
+        Write-Warning 'pnpx was not found; skipped the skills installed with it.'
+    }
+    Install-UnderstandAnything
     Write-Host 'awesome-design-md has no installer; copy a DESIGN.md from'
     Write-Host 'https://github.com/VoltAgent/awesome-design-md when you want one.'
 }

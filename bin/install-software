@@ -6,7 +6,7 @@
 #   --install-only    Install what is missing; leave installed tools alone.
 #   --dry-run         Print the commands instead of running them.
 #   --skip-optional   Skip the optional tools (bob, pnpm, mise Rust).
-#   --skip-skills     Skip the pnpx agent skills.
+#   --skip-skills     Skip the agent skills (including Understand-Anything).
 #   --with-gui        Also install the macOS GUI casks (Ghostty, WezTerm,
 #                     Hammerspoon, FiraCode Nerd Font). Ignored on Linux.
 #   -h, --help        Show this help.
@@ -32,7 +32,7 @@ Usage: bin/install-software [options]
   --install-only    Install what is missing; leave installed tools alone.
   --dry-run         Print the commands instead of running them.
   --skip-optional   Skip the optional tools (bob, pnpm, mise Rust).
-  --skip-skills     Skip the pnpx agent skills.
+  --skip-skills     Skip the agent skills (including Understand-Anything).
   --with-gui        Also install the macOS GUI casks (Ghostty, WezTerm,
                     Hammerspoon, FiraCode Nerd Font). Ignored on Linux.
   -h, --help        Show this help.
@@ -197,17 +197,59 @@ fi
 
 if $skip_skills; then
   echo "== Agent skills == (skipped)"
-elif ! command -v pnpx >/dev/null 2>&1; then
-  echo "== Agent skills == (pnpx not found; skipped)"
 else
   echo "== Agent skills =="
-  # The second -y (or --force) is for the tool; pnpx's -y only skips its own prompt.
-  run "skill ui-ux-pro-max" pnpx -y ui-ux-pro-max-cli init --ai universal --global --force
-  run "skill impeccable" pnpx -y impeccable install --scope=global -y
-  run "skill pstack" pnpx -y skills add backnotprop/pstack -g --copy -y --skill '*'
-  run "skill mattpocock/skills" pnpx -y skills add mattpocock/skills -g -y
-  run "skill addyosmani/agent-skills" pnpx -y skills add addyosmani/agent-skills -g -y
-  run "skill plannotator-tui" pnpx -y skills add plannotator/herdr-annotate --skill plannotator-tui -g -y
+  if command -v pnpx >/dev/null 2>&1; then
+    # The second -y (or --force) is for the tool; pnpx's -y only skips its own prompt.
+    run "skill ui-ux-pro-max" pnpx -y ui-ux-pro-max-cli init --ai universal --global --force
+    run "skill impeccable" pnpx -y impeccable install --scope=global -y
+    run "skill pstack" pnpx -y skills add backnotprop/pstack -g --copy -y --skill '*'
+    run "skill mattpocock/skills" pnpx -y skills add mattpocock/skills -g -y
+    run "skill addyosmani/agent-skills" pnpx -y skills add addyosmani/agent-skills -g -y
+    run "skill plannotator-tui" pnpx -y skills add plannotator/herdr-annotate --skill plannotator-tui -g -y
+    # Name the agent: without it the CLI also targets agents that cannot take a
+    # global skill (PromptScript) and the run reports failures.
+    run "skill archify" pnpx -y skills add https://archify.si --skill archify --skill archify-pr --agent opencode -g --copy -y
+    # archify ships its own doctor; it checks the copied renderers and assets.
+    if [[ -f $HOME/.agents/skills/archify/bin/archify.mjs ]]; then
+      run "archify doctor" node "$HOME/.agents/skills/archify/bin/archify.mjs" doctor
+    fi
+  else
+    echo "pnpx not found; skipped the skills installed with it."
+  fi
+
+  # Understand-Anything ships a whole plugin tree, so it is cloned once and the
+  # skills are linked into ~/.agents/skills instead of going through pnpx.
+  ua_dir="$HOME/.understand-anything/repo"
+  ua_plugin="$ua_dir/understand-anything-plugin"
+  ua_skills="$ua_plugin/skills"
+
+  link_ua_skills() {
+    local skill
+    mkdir -p "$HOME/.agents/skills"
+    for skill in "$ua_skills"/*/; do
+      skill=${skill%/}
+      ln -sfn "$skill" "$HOME/.agents/skills/$(basename "$skill")"
+    done
+    # The understand skill resolves the rest of the plugin (agents, scripts)
+    # through this link; skills that add new ones show up on the next run.
+    [[ -e $HOME/.understand-anything-plugin ]] ||
+      ln -s "$ua_plugin" "$HOME/.understand-anything-plugin"
+  }
+
+  if [[ -d $ua_dir/.git ]]; then
+    # Shallow checkout, so this stays cheap enough to run on every install.
+    $install_only || run "update understand-anything" git -C "$ua_dir" pull --ff-only
+  else
+    run "clone understand-anything" git clone --depth 1 \
+      https://github.com/Egonex-AI/Understand-Anything.git "$ua_dir"
+  fi
+  if [[ -d $ua_skills ]]; then
+    run "skill understand-anything" link_ua_skills
+  else
+    echo "Understand-Anything skills not found at $ua_skills; skipping." >&2
+  fi
+
   echo "awesome-design-md has no installer; copy a DESIGN.md from"
   echo "https://github.com/VoltAgent/awesome-design-md when you want one."
 fi

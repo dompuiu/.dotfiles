@@ -65,7 +65,8 @@ script again.
   Windows).
 - `bin/install-software` - installs or upgrades the software the dotfiles
   need, using Homebrew, with Node, Python and Rust from mise. Runs
-  `rtk init -g --opencode` to install the RTK OpenCode plugin.
+  `rtk init -g --opencode` to install the RTK OpenCode plugin, installs the
+  [skills](#skills) and clones and links Understand-Anything.
   `--install-only` skips upgrades, `--dry-run` prints the commands,
   `--skip-optional` and `--skip-skills` leave those out, and `--with-gui`
   adds the macOS casks.
@@ -73,7 +74,8 @@ script again.
   Node, Python, Rust, herdr, tuios, opencode, tree-sitter and rtk. Removes
   Node/Python/Rustup/fnm that winget installed so there is one copy.
   Hand-installs the last resort (PowerShell 7, tuicr), the FiraCode Nerd Font
-  and the npx skills. `-InstallOnly`, `-SkipOptional`, `-SkipSkills` and
+  and the npx skills, and junctions the Understand-Anything skills.
+  `-InstallOnly`, `-SkipOptional`, `-SkipSkills` and
   `-SkipFont` map to the flags above; `-WithWsl` runs the Linux script
   inside WSL.
 
@@ -193,6 +195,23 @@ are not part of this repo.
   `plannotator-tui` skill lets an agent ask me to review a plan or document in
   [Annotate](#herdr-annotate). Install with
   `npx skills add plannotator/herdr-annotate --skill plannotator-tui -g`.
+- [Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) -
+  `/understand` turns a repo into an interactive knowledge graph, and
+  `/understand-chat`, `-dashboard`, `-diff`, `-explain`, `-onboard`, `-domain`
+  and `-knowledge` build on it. It ships a whole plugin tree, so
+  `bin/install-software` (and the `.ps1`) clones it to
+  `~/.understand-anything/repo` and links the skills into `~/.agents/skills`;
+  skip it with `--skip-skills` / `-SkipSkills`. Update with
+  `git -C ~/.understand-anything/repo pull`, remove with
+  `rm ~/.agents/skills/understand*`. The first `/understand` builds
+  `packages/core` with pnpm, so install with pnpm (no `--skip-optional`).
+- [archify](https://github.com/tt-a1i/archify) - `/archify` turns an idea, a
+  plan or a repo into an interactive HTML diagram (10 types) or a one-page
+  explainer, and `archify-pr` offers diagrams for material PRs. Install with
+  `npx skills add https://archify.si --skill archify --skill archify-pr -g
+  --copy` (what `bin/install-software` runs, with `--agent opencode`); check it with
+  `node ~/.agents/skills/archify/bin/archify.mjs doctor`, remove with
+  `npx skills remove archify archify-pr -g`.
 
 ## Prerequisites
 
