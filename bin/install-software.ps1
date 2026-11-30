@@ -4,9 +4,9 @@
 
 .DESCRIPTION
   Tries each source in order: winget first, then mise for Node, Python,
-  Rust, herdr, tuios, opencode, tree-sitter and rtk, and hand-installs only
-  the last resort (PowerShell 7, tuicr), the FiraCode Nerd Font and the pnpx
-  agent skills.
+  Rust, herdr, tuios, opencode, tree-sitter, rtk and plannotator-tui, and
+  hand-installs only the last resort (PowerShell 7, tuicr, plannotator), the
+  FiraCode Nerd Font and the pnpx agent skills.
   Node, Python, Rust and fnm previously installed with winget are removed so
   there is one copy. Safe to re-run: missing tools are installed and
   installed ones are upgraded.
@@ -339,6 +339,28 @@ function Ensure-Tuicr {
     }
 }
 
+function Ensure-Plannotator {
+    $installDir = Join-Path $env:LOCALAPPDATA 'plannotator'
+    if ((Test-Path (Join-Path $installDir 'plannotator.exe')) -and $InstallOnly) {
+        Write-Host 'OK: plannotator (installed)'
+        return
+    }
+    Invoke-Action 'install/update plannotator' {
+        # The official installer checksums the release binary and is the
+        # supported updater. -Minimal writes only the binary, no agent config.
+        $script = Join-Path ([IO.Path]::GetTempPath()) "plannotator-install-$PID.ps1"
+        try {
+            Save-RemoteFile -Uri 'https://plannotator.ai/install.ps1' -Path $script
+            Unblock-File $script
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -Minimal -NonInteractive
+            if ($LASTEXITCODE -ne 0) { throw "installer exited $LASTEXITCODE" }
+            Add-UserPath $installDir
+        } finally {
+            Remove-Item -Force $script -ErrorAction SilentlyContinue
+        }
+    }
+}
+
 function Install-NerdFont {
     param([string]$Family = 'FiraCode')
     $registryPath = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'
@@ -533,8 +555,11 @@ if (Get-Command mise -ErrorAction SilentlyContinue) {
     Ensure-MiseTool 'rtk'
     if (-not $SkipOptional) {
         Ensure-MiseTool 'rust' 'rustc'
+        # Built from crates.io by mise's cargo backend; Rust is required.
+        Ensure-MiseTool 'cargo:plannotator-tui' 'plannotator-tui'
     }
     Update-MisePath
+    Invoke-Native 'mise reshim' 'mise' @('reshim')
 } else {
     Write-Warning 'mise was not found; skipping the mise-managed tools.'
 }
@@ -559,6 +584,7 @@ if (Get-Command rtk -ErrorAction SilentlyContinue) {
 Write-Host '== Hand-installed tools =='
 Ensure-Pwsh
 Ensure-Tuicr
+Ensure-Plannotator
 Update-SessionPath
 
 if ($SkipFont) {

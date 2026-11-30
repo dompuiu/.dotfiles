@@ -139,11 +139,25 @@ ensure_opencode() {
   fi
 }
 
+# Plannotator has no Homebrew formula; its installer downloads a checksummed
+# release binary to ~/.local/bin and is also the supported updater. Minimal
+# writes nothing else, so no hooks, skills or command stubs are installed.
+ensure_plannotator() {
+  command -v plannotator >/dev/null 2>&1 && $install_only && return 0
+  run "install plannotator" bash -c 'set -o pipefail; curl -fsSL https://plannotator.ai/install.sh | bash -s -- --minimal --non-interactive'
+}
+
 echo "== Core tools =="
+# Homebrew 6 loads a third-party tap only after trusting it once.
+if brew help trust >/dev/null 2>&1; then
+  run "trust plannotator/tap" brew trust plannotator/tap
+fi
 for formula in starship tree-sitter-cli fd ripgrep bat eza zoxide lazygit git-delta jq herdr tuios tuicr; do
   ensure "$formula"
 done
+ensure plannotator/tap/plannotator-tui
 ensure_opencode
+ensure_plannotator
 
 # Prefer whatever another manager already provides (bob's nvim, mise's fzf).
 ensure_if_missing neovim nvim

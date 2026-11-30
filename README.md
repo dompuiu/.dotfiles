@@ -64,17 +64,20 @@ script again.
   tuios, whichever is installed, and unlinks stale ones (`.ps1` for
   Windows).
 - `bin/install-software` - installs or upgrades the software the dotfiles
-  need, using Homebrew, with Node, Python and Rust from mise. Runs
-  `rtk init -g --opencode` to install the RTK OpenCode plugin, installs the
-  [skills](#skills) and clones and links Understand-Anything.
+  need, using Homebrew, with Node, Python and Rust from mise. Trusts
+  `plannotator/tap` for `plannotator-tui`, installs the `plannotator` CLI with
+  its official minimal installer, runs `rtk init -g --opencode` to install the
+  RTK OpenCode plugin, installs the [skills](#skills) and clones and links
+  Understand-Anything.
   `--install-only` skips upgrades, `--dry-run` prints the commands,
   `--skip-optional` and `--skip-skills` leave those out, and `--with-gui`
   adds the macOS casks.
 - `bin/install-software.ps1` - Windows version: winget first, then mise for
-  Node, Python, Rust, herdr, tuios, opencode, tree-sitter and rtk. Removes
-  Node/Python/Rustup/fnm that winget installed so there is one copy.
-  Hand-installs the last resort (PowerShell 7, tuicr), the FiraCode Nerd Font
-  and the npx skills, and junctions the Understand-Anything skills.
+  Node, Python, Rust, herdr, tuios, opencode, tree-sitter, rtk and
+  `plannotator-tui`. Removes Node/Python/Rustup/fnm that winget installed so
+  there is one copy. Hand-installs the last resort (PowerShell 7, tuicr,
+  plannotator), the FiraCode Nerd Font and the npx skills, and junctions the
+  Understand-Anything skills.
   `-InstallOnly`, `-SkipOptional`, `-SkipSkills` and
   `-SkipFont` map to the flags above; `-WithWsl` runs the Linux script
   inside WSL.
@@ -142,7 +145,8 @@ are loaded when present and are not part of the repo.
   manager. See [Herdr and tuios](#herdr-and-tuios).
 - `.config/plannotator-tui` -
   [plannotator-tui](https://github.com/plannotator/plannotator-tui): the
-  review window herdr-annotate opens; placement and theme.
+  review window herdr-annotate opens, and the standalone terminal reviewer;
+  placement and theme.
 - `.config/tuios` - [tuios](https://tuios.dev/): herdr's keys on top of
   the tuios defaults; runs the [plugins](#plugins) unchanged.
 
@@ -158,9 +162,10 @@ are loaded when present and are not part of the repo.
   [ripgrep](https://github.com/BurntSushi/ripgrep): loaded through
   `RIPGREP_CONFIG_PATH`.
 - `.config/opencode` - [opencode](https://opencode.ai/): settings, TUI
-  settings, a Tokyo Night Moon theme and the `opencode-mesh` and
-  `opencode-quill` plugins. RTK is wired up by `rtk init -g --opencode`,
-  which writes its own plugin file instead of the broken `openrtk` package.
+  settings, a Tokyo Night Moon theme and the `opencode-mesh`,
+  `opencode-quill` and `@plannotator/opencode` plugins. RTK is wired up by
+  `rtk init -g --opencode`, which writes its own plugin file instead of the
+  broken `openrtk` package.
 
 ### macOS automation
 
@@ -397,3 +402,37 @@ file is linked to `%APPDATA%\plannotator-tui\config.toml` by
 In Neovim, `<leader>a` in visual mode sends the selection to Annotate
 (`.config/nvim/lua/config/keymaps.lua`), since the plugin cannot read a
 Neovim selection itself.
+
+## Plannotator
+
+[Plannotator](https://github.com/backnotprop/plannotator) is the browser
+review surface for plans, diffs and HTML artifacts;
+[plannotator-tui](https://github.com/plannotator/plannotator-tui) is the
+terminal version, usable standalone or through
+[Herdr Annotate](#herdr-annotate), which bundles its own pinned copy.
+
+`bin/install-software` installs the `plannotator` CLI with its official
+installer in minimal mode (binary only, no hooks or command stubs) and
+installs or upgrades `plannotator-tui` from the tap:
+
+```sh
+brew trust plannotator/tap
+brew install plannotator/tap/plannotator-tui      # macOS / Linux
+```
+
+```powershell
+mise use -g cargo:plannotator-tui@latest           # Windows, builds from crates.io
+mise reshim
+```
+
+On Windows `-SkipOptional` also skips `plannotator-tui`, since Rust is what
+builds it. The CLI lives in `~/.local/bin` on macOS/Linux and in
+`%LOCALAPPDATA%\plannotator` on Windows; re-run `bin/install-software` to
+update it. Plans, history and `config.json` stay in `~/.plannotator` (or
+`$XDG_DATA_HOME/plannotator`) and are not tracked.
+
+OpenCode loads `@plannotator/opencode` from
+`.config/opencode/opencode.jsonc`. On OpenCode 2 it registers
+`/plannotator-review`, `/plannotator-annotate` and `/plannotator-last`
+natively and wires plan review into the default workflow; no command stubs
+are needed.
