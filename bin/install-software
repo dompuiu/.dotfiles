@@ -144,7 +144,7 @@ ensure_opencode() {
 # writes nothing else, so no hooks, skills or command stubs are installed.
 ensure_plannotator() {
   command -v plannotator >/dev/null 2>&1 && $install_only && return 0
-  run "install plannotator" bash -c 'set -o pipefail; curl -fsSL https://plannotator.ai/install.sh | bash -s -- --minimal --non-interactive'
+  run "install plannotator" bash -c 'f=$(mktemp) && curl -fsSL https://plannotator.ai/install.sh -o "$f" && bash "$f" --minimal --non-interactive; rc=$?; rm -f "$f"; exit $rc'
 }
 
 echo "== Core tools =="
