@@ -5,4 +5,15 @@
     "opencode-mesh",
     "@plannotator/opencode@latest"
   ],
+  "mcp": {
+    "servers": {
+      "browse": {
+        "type": "local",
+        "command": ["browse", "mcp"],
+        "environment": {
+          "OPENCODE_BROWSER_RUNTIME": "auto-update"
+        }
+      }
+    }
+  },
 }
