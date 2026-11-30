@@ -566,7 +566,8 @@ if (Get-Command mise -ErrorAction SilentlyContinue) {
 
 Write-Host '== opencode plugins =='
 if (Get-Command opencode -ErrorAction SilentlyContinue) {
-    Invoke-Native 'opencode plugin opencode-mesh' 'opencode' @('plugin', 'add', 'opencode-mesh')
+    # The tracked config already declares the plugins; `opencode plugin add`
+    # would rewrite opencode.jsonc and replace its symlink with a regular file.
     if (-not $InstallOnly) {
         Invoke-Native 'opencode plugin update' 'opencode' @('plugin', 'update')
     }
