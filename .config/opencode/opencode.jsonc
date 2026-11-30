@@ -6,9 +6,9 @@
     {
       "package": "@plannotator/opencode@latest",
       "options": {
-        "workflow": "manual"
-      }
-    }
+        "workflow": "manual",
+      },
+    },
   ],
   "mcp": {
     "servers": {
@@ -16,9 +16,9 @@
         "type": "local",
         "command": ["browse", "mcp"],
         "environment": {
-          "OPENCODE_BROWSER_RUNTIME": "auto-update"
-        }
-      }
-    }
+          "OPENCODE_BROWSER_RUNTIME": "auto-update",
+        },
+      },
+    },
   },
 }
