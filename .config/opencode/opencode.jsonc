@@ -3,7 +3,12 @@
   "autoupdate": true,
   "plugins": [
     "opencode-mesh",
-    "@plannotator/opencode@latest"
+    {
+      "package": "@plannotator/opencode@latest",
+      "options": {
+        "workflow": "manual"
+      }
+    }
   ],
   "mcp": {
     "servers": {
