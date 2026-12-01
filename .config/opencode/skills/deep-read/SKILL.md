@@ -35,8 +35,10 @@ cite the passage, and raise the difficulty.
 
 ## Workspace
 
-Default root `~/books/<slug>/`. `slug` = kebab-case book title + first author
-surname. Override with `--out` if the user says where.
+Default root `<start dir>/<slug>/`, where `<start dir>` is the folder opencode
+was started in and `slug` = kebab-case book title + first author surname.
+Started in your books folder, that is `<books>/<slug>/`. Override with `--out` if
+the user says where.
 
 - `PLAN.md` — owner: you; purpose: source path, why, prior knowledge, depth,
   budget
@@ -56,8 +58,11 @@ the page builder parses them literally.
 
 ### 0. Resume
 
-If `PROGRESS.md` exists, read it and say in one line where they left off, then
-do that. Never re-run intake for an existing book.
+If the workspace's `PROGRESS.md` exists, read it and say in one line where they
+left off, then do that. To find the workspace: look for `*/PLAN.md` under the
+start dir that contains a `- source:` line. Exactly one → resume it. Several →
+pick the one matching the book named in the request, otherwise ask. None → new
+book. Never re-run intake for an existing book.
 
 ### 1. Intake (once per book)
 
@@ -68,13 +73,15 @@ Ask, one at a time, at most four:
 3. Depth: skim for the argument, or work the whole thing?
 4. Realistic minutes per session?
 
+If the start dir is a git repo, say once in one line that `<slug>/` will be untracked there.
+
 Write `PLAN.md`. Then ingest.
 
 ### 2. Ingest
 
 ```bash
 python ~/.config/opencode/skills/deep-read/scripts/split_chapters.py \
-  "<book>" --out ~/books/<slug>
+  "<book>" --out ./<slug>
 ```
 
 EPUB and text need nothing but Python; PDFs want `pdftotext` (poppler) or
@@ -110,8 +117,7 @@ One chapter per pass, in 15-minute blocks. Five moves:
 Only after the teach-back, append to `NOTES.md` the three or four sentences _the
 user_ said that were correct, in their words.
 
-Rebuild the page at the end of each chapter:
-`scripts/build_page.py <workspace>`.
+Rebuild the page at the end of each chapter: `scripts/build_page.py ./<slug>`.
 
 ### 5. Synthesis (every third chapter, and at the end)
 
@@ -173,7 +179,7 @@ the text, then one different question.
 - `read this with me: <path>` — intake → ingest → survey → chapter 1
 - `quiz me on <book>` — resume from `PROGRESS.md`, weakest chapter first
 - `where am I in <book>` — read `PROGRESS.md`, report 3 lines
-- `build my study page` — `scripts/build_page.py`
+- `build my study page` — `scripts/build_page.py ./<slug>`
 - I want summaries instead of quizzing — switch to the `book-digest` skill on
   the same workspace
 

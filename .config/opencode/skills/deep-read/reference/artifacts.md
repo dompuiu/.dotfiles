@@ -19,7 +19,7 @@ parse to `ch03`. Always use the id from `source/NN-slug.md`.
 - prior: <what they already know>
 - depth: understand | skim
 - budget: 15 min/session
-- workspace: C:\Users\<you>\books\<slug>
+- workspace: <start dir>\<slug>
 ```
 
 ## MAP.md

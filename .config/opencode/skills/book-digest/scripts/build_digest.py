@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Build a self-contained digest.html from a book-digest workspace.
 
-    python build_digest.py ~/books/my-book           # writes digest.html
-    python build_digest.py ~/books/my-book --open
-    python build_digest.py ~/books/my-book --merge   # also FULL-DIGEST.md
+    python build_digest.py ./my-book               # writes digest.html
+    python build_digest.py ./my-book --open
+    python build_digest.py ./my-book --merge       # also FULL-DIGEST.md
 
 Reads PLAN.md, DIGEST.md and summaries/*.md; emits one HTML file with no
 external requests. Read-state lives in this browser only.

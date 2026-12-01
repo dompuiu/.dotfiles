@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build a self-contained study.html from a deep-read workspace.
 
-    python build_page.py ~/books/my-book           # writes ~/books/my-book/study.html
-    python build_page.py ~/books/my-book --open
+    python build_page.py ./my-book                 # writes my-book/study.html
+    python build_page.py ./my-book --open
 
 Reads PLAN.md, MAP.md, NOTES.md, QUESTIONS.md and PROGRESS.md; emits one HTML
 file with no external requests. Everything is self-graded in localStorage.

@@ -22,12 +22,12 @@ which one — install that, or fall back to reading the file yourself.
 
 ```bash
 python ~/.config/opencode/skills/deep-read/scripts/split_chapters.py \
-  "book.epub" --out ~/books/<slug>
+  "book.epub" --out ./<slug>
 ```
 
 Prints a table of chapters; show the count and total length, nothing else.
 
-- `--out` — default: `~/books/<slug>`; use: workspace root
+- `--out` — default: `./<slug>` under `$PWD`; use: workspace root
 - `--title` — default: filename; use: index heading
 - `--max-chars` — default: `25000`; use: split oversized chapters at a paragraph
   boundary
@@ -89,7 +89,7 @@ book you could not read.
 Later sessions grep instead of re-reading:
 
 ```bash
-rg -n "hindsight|forecast" ~/books/<slug>/source/03-illusion.md
+rg -n "hindsight|forecast" ./<slug>/source/03-illusion.md
 ```
 
 Read a window around the hit (`-C 8`), not the whole chapter.

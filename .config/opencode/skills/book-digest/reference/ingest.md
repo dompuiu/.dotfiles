@@ -4,13 +4,13 @@ The splitter is shared with `deep-read`: one script, one workspace layout.
 
 ```bash
 python ~/.config/opencode/skills/deep-read/scripts/split_chapters.py \
-  "<book>" --out ~/books/<slug>
+  "<book>" --out ./<slug>
 ```
 
 Goal: `source/00-index.md` plus one file per chapter, sized so a chapter is one
 context read (8k–25k chars).
 
-- `--out` — default: `~/books/<slug>`; use: workspace root
+- `--out` — default: `./<slug>` under `$PWD`; use: workspace root
 - `--title` — default: filename; use: index heading
 - `--max-chars` — default: `25000`; use: split oversized chapters at a paragraph
   boundary
@@ -54,7 +54,7 @@ read.
 Later sessions grep instead of re-reading:
 
 ```bash
-rg -n "hindsight|forecast" ~/books/<slug>/source/03-illusion.md
+rg -n "hindsight|forecast" ./<slug>/source/03-illusion.md
 ```
 
 Read a window around the hit (`-C 8`), not the whole chapter.

@@ -44,8 +44,11 @@ they want retrieval practice, point them at `deep-read` on the same workspace.
 
 ## Workspace
 
-Default root `~/books/<slug>/`. It is the same root `deep-read` uses, so one
-ingest serves both. Override only if the user says where.
+Default root `<start dir>/<slug>/`, where `<start dir>` is the folder opencode
+was started in and `slug` = kebab-case book title + first author surname.
+Started in your books folder, that is `<books>/<slug>/`. It is the same root
+`deep-read` uses, so one ingest serves both. Override only if the user says
+where.
 
 - `PLAN.md` — owner: you; purpose: source, depth, language, focus
 - `source/00-index.md` — owner: script; purpose: chapter list + char counts
@@ -62,9 +65,11 @@ page builder parses them literally.
 
 ### 0. Resume
 
-If `summaries/` exists, list it: report `n of N chapters summarized` in one line
-and continue at the first missing chapter. Never re-run intake or re-ingest an
-existing book.
+If a `summaries/` folder exists, find the workspace: look for `*/PLAN.md` under
+the start dir that contains a `- source:` line. Exactly one → list its
+`summaries/`, report `n of N chapters summarized` in one line, and continue at
+the first missing chapter. Several → pick the one matching the book named in the
+request, otherwise ask. Never re-run intake or re-ingest an existing book.
 
 ### 1. Intake (once per book, at most three questions, one at a time)
 
@@ -72,14 +77,15 @@ existing book.
 2. Language for the summaries. The default is the book's own language.
 3. Any focus: a section they care about, or the whole thing evenly?
 
-Depth is deep by default (2–3 pages per chapter) unless they ask for tighter.
-Write `PLAN.md`.
+Depth is deep by default (2–3 pages per chapter) unless they ask for tighter. If
+the start dir is a git repo, say once in one line that `<slug>/` will be
+untracked there. Write `PLAN.md`.
 
 ### 2. Ingest
 
 ```bash
 python ~/.config/opencode/skills/deep-read/scripts/split_chapters.py \
-  "<book>" --out ~/books/<slug>
+  "<book>" --out ./<slug>
 ```
 
 EPUB and text need only Python; PDFs want `pdftotext` or `pypdf`; Kindle formats
@@ -137,10 +143,10 @@ Do not paste summaries into chat.
 - `digest this book: <path>` — intake, ingest, survey, then chapter 1
 - `digest <book>` / `keep going` — resume from `summaries/`, next missing
   chapter
-- `rebuild my digest page` — `scripts/build_digest.py <workspace>`
-- `merge my digest` — `scripts/build_digest.py <workspace> --merge`
-- `check my digest for slop` — `scripts/build_digest.py <workspace> --strict`,
-  fix every warning
+- `rebuild my digest page` — `scripts/build_digest.py ./<slug>`
+- `merge my digest` — `scripts/build_digest.py ./<slug> --merge`
+- `check my digest for slop` — `scripts/build_digest.py ./<slug> --strict`, fix
+  every warning
 
 ## Anti-patterns
 

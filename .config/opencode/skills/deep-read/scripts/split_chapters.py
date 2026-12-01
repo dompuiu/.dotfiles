@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Split a book into per-chapter text files for the deep-read skill.
 
-    python split_chapters.py book.epub --out ~/books/my-book
+    python split_chapters.py book.epub --out ./my-book
+    python split_chapters.py book.epub          # writes ./<slug>/ under $PWD
 
 EPUB is read with the standard library only (zip + OPF spine + XHTML), so macOS
 and WSL/Ubuntu need nothing but Python 3.9+. TXT/MD are read directly. PDF uses
@@ -433,7 +434,7 @@ def build_sections(text: str, max_chars: int, min_chars: int):
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("source", help="path to .epub/.pdf/.txt/...")
-    ap.add_argument("--out", default=None, help="workspace root (default ~/books/<slug>)")
+    ap.add_argument("--out", default=None, help="workspace root (default ./<slug> in the current directory)")
     ap.add_argument("--title", default=None, help="book title (default: filename)")
     ap.add_argument("--max-chars", type=int, default=25000)
     ap.add_argument("--min-chars", type=int, default=400, help="merge sections shorter than this (TOC lines, part dividers)")
@@ -444,7 +445,7 @@ def main() -> None:
         die(f"no such file: {src}")
 
     title = args.title or src.stem.replace("_", " ").replace("-", " ").strip()
-    out_root = Path(args.out).expanduser().resolve() if args.out else Path.home() / "books" / slugify(title)
+    out_root = Path(args.out).expanduser().resolve() if args.out else Path.cwd() / slugify(title)
     source_dir = out_root / "source"
     source_dir.mkdir(parents=True, exist_ok=True)
 
