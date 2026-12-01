@@ -115,16 +115,16 @@ def md(text: str) -> str:
 
         if BULLET.match(s):
             items = []
-            while i < len(lines) and BULLET.match(lines[i].strip()):
-                items.append(BULLET.match(lines[i].strip()).group(1))
+            while i < len(lines) and (m := BULLET.match(lines[i].strip())):
+                items.append(m.group(1))
                 i += 1
             out.append("<ul>" + "".join(f"<li>{inline(x)}</li>" for x in items) + "</ul>")
             continue
 
         if ORDERED.match(s):
             items = []
-            while i < len(lines) and ORDERED.match(lines[i].strip()):
-                items.append(ORDERED.match(lines[i].strip()).group(1))
+            while i < len(lines) and (m := ORDERED.match(lines[i].strip())):
+                items.append(m.group(1))
                 i += 1
             out.append("<ol>" + "".join(f"<li>{inline(x)}</li>" for x in items) + "</ol>")
             continue

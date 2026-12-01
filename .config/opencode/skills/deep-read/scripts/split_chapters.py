@@ -23,6 +23,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from typing import NoReturn
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote
@@ -53,7 +54,7 @@ BLOCK_TAGS = {
 SKIP_TAGS = {"script", "style", "head", "title", "svg", "math"}
 
 
-def die(msg: str) -> "None":
+def die(msg: str) -> NoReturn:
     print(f"error: {msg}", file=sys.stderr)
     raise SystemExit(1)
 
@@ -237,7 +238,6 @@ def kindle_to_text(path: Path) -> tuple[str, str]:
     for candidate in Path(tempdir).rglob("*.html"):
         return html_to_text(candidate.read_text(encoding="utf-8", errors="replace")), "mobi"
     die(f"mobi extraction produced nothing usable in {tempdir}")
-    return "", ""
 
 
 def to_text(src: Path) -> tuple[str, str]:

@@ -150,11 +150,11 @@ def parse_progress(text: str) -> tuple[list[dict], str]:
         if not header:
             header = [c.lower() for c in cells]
             continue
-        row = dict(zip(header, cells))
+        row: dict[str, str | float] = dict(zip(header, cells))
         if not row.get("ch"):
             continue
         try:
-            row["mastery"] = float(row.get("mastery", "0") or 0)
+            row["mastery"] = float(str(row.get("mastery", "0") or 0))
         except ValueError:
             row["mastery"] = 0.0
         rows.append(row)
