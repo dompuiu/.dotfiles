@@ -13,7 +13,7 @@ source $PERSONAL/env.zsh
 # `brew --prefix` (or scanning a long PATH for a missing `brew`) every shell.
 for brew_prefix in "${HOMEBREW_PREFIX:-}" /opt/homebrew /home/linuxbrew/.linuxbrew /usr/local; do
   [[ -n $brew_prefix && -d $brew_prefix/share/zsh/site-functions ]] || continue
-  FPATH="$brew_prefix/share/zsh/site-functions:${FPATH}"
+  fpath=("$brew_prefix/share/zsh/site-functions" $fpath)
   break
 done
 unset brew_prefix
@@ -29,6 +29,8 @@ addPathToFront $HOME/.cargo/bin
 addPath /usr/local/cuda/bin
 
 source "$HOME/.zi/bin/zi.zsh"
+# zi exports FPATH; child shells would inherit it and break after zsh upgrades.
+typeset +x FPATH
 autoload -Uz _zi
 (( ${+_comps} )) && _comps[zi]=_zi
 

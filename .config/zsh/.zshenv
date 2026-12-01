@@ -1,3 +1,13 @@
+# An exported FPATH from a parent process overrides zsh's built-in fpath and
+# goes stale after a zsh upgrade. Never export it, drop missing dirs, and make
+# sure the running zsh's own function dir is present.
+typeset +x FPATH
+fpath=(${^fpath}(N-/))
+for _zfn in ${module_path[1]:h:h:h}/share/zsh/functions ${module_path[1]:h:h:h}/share/zsh/$ZSH_VERSION/functions; do
+  [[ -d $_zfn && ${fpath[(Ie)$_zfn]} -eq 0 ]] && fpath+=($_zfn)
+done
+unset _zfn
+
 # zi runs compinit itself; skip Debian/Ubuntu's global compinit (~75 ms here).
 export skip_global_compinit=1
 
