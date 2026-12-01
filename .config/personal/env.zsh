@@ -81,7 +81,7 @@ cacheInit() {
 compinitCached() {
     autoload -Uz compinit
     local dump=${ZI[ZCOMPDUMP_PATH]}
-    local -a fresh=($dump(N.mh-24))
+    local -a fresh=($dump(N.mh-24L+0))
     if (( $#fresh )); then
         compinit -C -d "$dump"
     else
