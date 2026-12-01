@@ -380,7 +380,7 @@ def main() -> None:
         .replace("@@QUIZ@@", quiz_html)
         .replace("@@MISSES@@", miss_html)
         .replace("@@PLAN@@", plan_html)
-        .replace("@@DATE@@", datetime.date.today().isoformat())
+        .replace("@@DATE@@", datetime.datetime.now().astimezone().date().isoformat())
         .replace("@@ROOT@@", esc(str(root)))
     )
 

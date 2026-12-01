@@ -426,7 +426,7 @@ def main() -> None:
         .replace("@@CHIPS@@", chip_html)
         .replace("@@DONE@@", str(done))
         .replace("@@TOTAL@@", str(len(order)))
-        .replace("@@DATE@@", datetime.date.today().isoformat())
+        .replace("@@DATE@@", datetime.datetime.now().astimezone().date().isoformat())
         .replace("@@ROOT@@", esc(str(root)))
         .replace("@@TOC@@", toc or '<li class="empty">No chapters.</li>')
         .replace("@@CARDS@@", "\n".join(cards))

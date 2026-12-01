@@ -23,9 +23,9 @@ import subprocess
 import sys
 import tempfile
 import zipfile
-from typing import NoReturn
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import NoReturn
 from urllib.parse import unquote
 
 TEXT_FORMATS = {".txt", ".md", ".markdown", ".text"}
@@ -142,7 +142,7 @@ def epub_to_text(path: Path) -> str:
         opf = None
         try:
             container = read("META-INF/container.xml")
-            m = re.search(r'full-path\s*=\s*"([^"]+)"', container, re.I)
+            m = re.search(r'full-path\s*=\s*"([^"]+)"', container, re.IGNORECASE)
             if m:
                 opf = unquote(m.group(1))
         except KeyError:
@@ -157,7 +157,7 @@ def epub_to_text(path: Path) -> str:
         opf_text = read(opf)
         base = posixpath.dirname(opf)
         items: dict[str, tuple[str, str]] = {}
-        for tag in re.findall(r"<item\b[^>]*>", opf_text, re.I):
+        for tag in re.findall(r"<item\b[^>]*>", opf_text, re.IGNORECASE):
             item_id = re.search(r'\bid\s*=\s*"([^"]+)"', tag)
             href = re.search(r'\bhref\s*=\s*"([^"]+)"', tag)
             media = re.search(r'media-type\s*=\s*"([^"]+)"', tag)
@@ -167,7 +167,7 @@ def epub_to_text(path: Path) -> str:
                     media.group(1).lower() if media else "",
                 )
 
-        order = [m.group(1) for m in re.finditer(r'<itemref\b[^>]*\bidref\s*=\s*"([^"]+)"', opf_text, re.I)]
+        order = [m.group(1) for m in re.finditer(r'<itemref\b[^>]*\bidref\s*=\s*"([^"]+)"', opf_text, re.IGNORECASE)]
         if not order:
             order = [k for k, (_, media) in items.items() if "html" in media]
 
@@ -232,7 +232,7 @@ def kindle_to_text(path: Path) -> tuple[str, str]:
             "  ebook-convert           (Calibre, if installed)\n"
             "Simplest: convert to EPUB once, or read it with the agent directly."
         )
-    tempdir, extracted = mobi.extract(str(path))
+    tempdir, _extracted = mobi.extract(str(path))
     for candidate in Path(tempdir).rglob("*.epub"):
         return epub_to_text(candidate), "mobi+pypdf"
     for candidate in Path(tempdir).rglob("*.html"):
@@ -347,10 +347,10 @@ def slugify(value: str, limit: int = 48) -> str:
 
 
 def chapter_number(title: str, fallback: int) -> int:
-    m = re.search(r"\b(?:chapter|part|book)\s+(\d{1,3})\b", title, re.I)
+    m = re.search(r"\b(?:chapter|part|book)\s+(\d{1,3})\b", title, re.IGNORECASE)
     if m:
         return int(m.group(1))
-    m = re.search(r"\b(?:chapter|part|book)\s+(one|two|three|four|five|six|seven|eight|nine|ten)\b", title, re.I)
+    m = re.search(r"\b(?:chapter|part|book)\s+(one|two|three|four|five|six|seven|eight|nine|ten)\b", title, re.IGNORECASE)
     if m:
         return WORD_NUMBERS[m.group(1).lower()]
     return fallback
