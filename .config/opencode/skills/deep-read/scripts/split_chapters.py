@@ -5,10 +5,12 @@
     python split_chapters.py book.epub          # writes ./<slug>/ under $PWD
 
 EPUB is read with the standard library only (zip + OPF spine + XHTML), so macOS
-and WSL/Ubuntu need nothing but Python 3.9+. TXT/MD are read directly. PDF uses
-`pdftotext` from poppler-utils when available, then the `pypdf` package, then
-tells you to read the PDF with the agent instead. MOBI/AZW3 need `ebook-convert`
-or `kindleunpack` if you happen to have them; otherwise convert to EPUB first.
+and WSL/Ubuntu need nothing but Python 3.9+. TXT/MD are read directly. PDF prefers
+Datalab's marker (`uv tool install marker-pdf`) when it is on PATH, then PyMuPDF
+4llm (`pip install pymupdf4llm`), then `pdftotext`, then `pypdf`; pick one with
+`--pdf-engine`. Both markdown paths keep real headings and OCR scanned pages
+(Tesseract for 4llm; marker ships its own). MOBI/AZW3 need `ebook-convert` or
+`kindleunpack` if you happen to have them; otherwise convert to EPUB first.
 
 Writes source/NN-slug.md plus source/00-index.md and prints a table.
 """
@@ -16,6 +18,8 @@ Writes source/NN-slug.md plus source/00-index.md and prints a table.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import math
 import posixpath
 import re
@@ -32,6 +36,15 @@ from urllib.parse import unquote
 TEXT_FORMATS = {".txt", ".md", ".markdown", ".text"}
 HTML_FORMATS = {".html", ".htm", ".xhtml"}
 KINDLE_FORMATS = {".mobi", ".azw3", ".azw", ".prc"}
+
+MARKER_HINT = (
+    "Install a PDF extractor:\n"
+    "  uv tool install marker-pdf      (best quality; downloads models on first run)\n"
+    "  pip install pymupdf4llm         (fast, real headings, OCRs scans with Tesseract)\n"
+    "  sudo apt install poppler-utils  (or: brew install poppler)\n"
+    "  pip install pypdf\n"
+    "Or read the PDF with the agent's read tool and write source/NN-*.md by hand."
+)
 
 MD_HEADING = re.compile(r"^(#{1,2})\s+(.+?)\s*#*\s*$")
 WORD_HEADING = re.compile(
@@ -189,12 +202,110 @@ def epub_to_text(path: Path) -> str:
         return "\n\n".join(parts)
 
 
-def pdf_to_text(path: Path) -> tuple[str, str]:
-    pdftotext = shutil.which("pdftotext")
-    if pdftotext:
-        out = Path(tempfile.mkstemp(suffix=".txt")[1])
-        subprocess.run([pdftotext, str(path), str(out)], check=True, capture_output=True)
-        return out.read_text(encoding="utf-8", errors="replace"), "pdftotext"
+def strip_image_placeholders(md: str) -> str:
+    """Drop PyMuPDF's image markers and empty image links; keep prose and tables."""
+    md = re.sub(r"\*\*==> picture \[[^\]]*\] intentionally omitted <==\*\*", "", md)
+    md = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", md)
+    return re.sub(r"\n{3,}", "\n\n", md)
+
+
+def join_wrapped_lines(md: str) -> str:
+    """Reflow blocks where the extractor kept one paragraph per source line."""
+    special = re.compile(r"^(#{1,6}\s|\||[-*+]\s|\d+[.)]\s|>|```)")
+    blocks: list[str] = []
+    for block in md.split("\n\n"):
+        lines = [line.strip() for line in block.split("\n") if line.strip()]
+        if len(lines) > 1 and not any(special.match(line) for line in lines):
+            block = " ".join(lines)
+            block = re.sub(r"(?<=[a-z])- (?=[a-z])", "", block)  # de-hyphenate
+        blocks.append(block)
+    return "\n\n".join(blocks)
+
+
+def pdf_via_pymupdf(path: Path) -> str | None:
+    """Markdown with real headings via PyMuPDF 4llm. None if unavailable."""
+    try:
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            import pymupdf4llm  # type: ignore
+    except ImportError:
+        return None
+
+    def convert(**kwargs) -> str | None:
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                return pymupdf4llm.to_markdown(str(path), **kwargs)
+        except TypeError:  # older/newer releases take different kwargs
+            return None
+        except Exception:
+            return None
+
+    md = convert()
+    if md is not None and len(md.strip()) < 500 and shutil.which("tesseract"):
+        md = convert(force_ocr=True) or md
+    if not md:
+        return None
+
+    md = join_wrapped_lines(strip_image_placeholders(md))
+    md = re.sub(r"(?m)^(#{1,6})\s+\*\*(.+?)\*\*\s*$", r"\1 \2", md)
+    md = re.sub(r"(?m)^(#{1,6}\s[^\n]+)\n(?=\S)", r"\1\n\n", md)
+    return md.strip() or None
+
+
+def pdf_via_marker(path: Path, allow_uvx: bool = True) -> tuple[str | None, str]:
+    """Markdown from Datalab's marker. Returns (md, problem)."""
+    cmd = shutil.which("marker_single")
+    args = [cmd] if cmd else []
+    if not args and allow_uvx and shutil.which("uvx"):
+        args = ["uvx", "--from", "marker-pdf", "marker_single"]
+    if not args:
+        return None, "marker_single not on PATH and uvx not installed"
+
+    try:
+        res = subprocess.run(
+            [*args, str(path), "--stdout"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+    except OSError as exc:
+        return None, f"marker failed to start: {exc}"
+    if res.returncode != 0:
+        detail = (res.stderr or res.stdout or "").strip().splitlines()
+        return None, detail[-1] if detail else f"marker exited {res.returncode}"
+
+    md = (res.stdout or "").strip()
+    if not md:
+        return None, "marker produced no output"
+    md = strip_image_placeholders(md)
+    return md, ""
+
+
+def pdf_to_text(path: Path, engine: str = "auto") -> tuple[str, str]:
+    if engine == "marker" or engine == "auto":
+        md, problem = pdf_via_marker(path, allow_uvx=engine == "marker")
+        if md and len(md) >= 500:
+            return md, "marker"
+        if engine == "marker":
+            die(f"marker could not read {path.name}: {problem}\n" + MARKER_HINT)
+
+    if engine in ("auto", "pymupdf"):
+        md = pdf_via_pymupdf(path)
+        if md and len(md.strip()) >= 500:
+            return md, "pymupdf4llm"
+        if md:
+            return md, "pymupdf4llm"
+        if engine == "pymupdf":
+            die("pymupdf4llm is not installed. pip install pymupdf4llm")
+
+    if engine in ("auto", "pdftotext"):
+        pdftotext = shutil.which("pdftotext")
+        if pdftotext:
+            out = Path(tempfile.mkstemp(suffix=".txt")[1])
+            subprocess.run([pdftotext, str(path), str(out)], check=True, capture_output=True)
+            return out.read_text(encoding="utf-8", errors="replace"), "pdftotext"
+        if engine == "pdftotext":
+            die("pdftotext not found. sudo apt install poppler-utils (or: brew install poppler)")
 
     try:
         from pypdf import PdfReader  # type: ignore
@@ -202,12 +313,7 @@ def pdf_to_text(path: Path) -> tuple[str, str]:
         try:
             from PyPDF2 import PdfReader  # type: ignore
         except ImportError:
-            die(
-                "no PDF extractor found. Install one of:\n"
-                "  sudo apt install poppler-utils   (or: brew install poppler)\n"
-                "  pip install pypdf\n"
-                "Or read the PDF with the agent's read tool and write source/NN-*.md by hand."
-            )
+            die("no PDF extractor found.\n" + MARKER_HINT)
 
     reader = PdfReader(str(path))
     pages = [(page.extract_text() or "") for page in reader.pages]
@@ -241,7 +347,7 @@ def kindle_to_text(path: Path) -> tuple[str, str]:
     die(f"mobi extraction produced nothing usable in {tempdir}")
 
 
-def to_text(src: Path) -> tuple[str, str]:
+def to_text(src: Path, pdf_engine: str = "auto") -> tuple[str, str]:
     suffix = src.suffix.lower()
 
     if suffix in TEXT_FORMATS:
@@ -254,7 +360,7 @@ def to_text(src: Path) -> tuple[str, str]:
         return epub_to_text(src), "epub (stdlib)"
 
     if suffix == ".pdf":
-        return pdf_to_text(src)
+        return pdf_to_text(src, pdf_engine)
     if suffix in KINDLE_FORMATS:
         return kindle_to_text(src)
 
@@ -400,17 +506,23 @@ def build_sections(text: str, max_chars: int, min_chars: int):
         sections.append((title, body.strip()))
 
     # A stub is a TOC line, part divider or one-liner: merge it forward once.
+    # Keep the stub's title when it names a chapter and the next heading does not,
+    # so "## Chapter 3" followed by "### 3.1 ..." still names chapter 3.
     merged: list[tuple[str, str]] = []
     carry = ""
+    carry_title = ""
     just_merged = False
     for title, body in sections:
-        if carry:
+        if carry or carry_title:
             body = f"{carry}\n\n{body}".strip()
+            if carry_title and WORD_HEADING.match(carry_title) and not WORD_HEADING.match(title):
+                title = carry_title
             carry = ""
+            carry_title = ""
             just_merged = True
         is_stub = len(body) < min_chars and body.count("\n\n") < 2
         if is_stub and not just_merged:
-            carry = body
+            carry, carry_title = body, title
             continue
         merged.append((title, body))
         just_merged = False
@@ -438,6 +550,12 @@ def main() -> None:
     ap.add_argument("--title", default=None, help="book title (default: filename)")
     ap.add_argument("--max-chars", type=int, default=25000)
     ap.add_argument("--min-chars", type=int, default=400, help="merge sections shorter than this (TOC lines, part dividers)")
+    ap.add_argument(
+        "--pdf-engine",
+        default="auto",
+        choices=("auto", "marker", "pymupdf", "pdftotext", "pypdf"),
+        help="PDF extractor. auto: marker if on PATH, else pymupdf4llm, pdftotext, pypdf",
+    )
     args = ap.parse_args()
 
     src = Path(args.source).expanduser().resolve()
@@ -449,7 +567,7 @@ def main() -> None:
     source_dir = out_root / "source"
     source_dir.mkdir(parents=True, exist_ok=True)
 
-    text, how = to_text(src)
+    text, how = to_text(src, args.pdf_engine)
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     if len(text.strip()) < 500:
         die("extracted text is nearly empty — scanned PDF? see reference/ingest.md")

@@ -84,9 +84,10 @@ python ~/.config/opencode/skills/deep-read/scripts/split_chapters.py \
   "<book>" --out ./<slug>
 ```
 
-EPUB and text need nothing but Python; PDFs want `pdftotext` (poppler) or
-`pypdf`; Kindle formats want `mobi`. Recipes and installs:
-`reference/ingest.md`.
+EPUB and text need nothing but Python; PDFs want `uv tool install marker-pdf`
+(best layout, OCRs scans), then `pip install pymupdf4llm`, with `pdftotext`/
+`pypdf` as fallbacks and `--pdf-engine` to force one; Kindle formats want `mobi`.
+Recipes and installs: `reference/ingest.md`.
 
 Report the chapter count and total length in one line. Never dump chapter text
 into chat.

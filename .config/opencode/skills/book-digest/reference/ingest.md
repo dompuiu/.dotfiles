@@ -16,19 +16,26 @@ context read (8k–25k chars).
   boundary
 - `--min-chars` — default: `400`; use: merge one-line stubs (TOC entries, part
   dividers)
+- `--pdf-engine` — default: `auto`; use `marker`, `pymupdf`, `pdftotext`, or
+  `pypdf` to force one. `auto` = marker if on PATH, else pymupdf4llm, pdftotext,
+  pypdf
 
 ## Formats
 
 - `.epub` — needs: nothing; Python stdlib reads the zip, OPF spine and XHTML
 - `.txt` `.md` `.html` — needs: nothing
-- `.pdf` — needs: `pdftotext` (poppler) **or** the `pypdf` module; install:
-  `sudo apt install poppler-utils` · `brew install poppler` ·
+- `.pdf` — needs: **marker** (best) **or** `pymupdf4llm` **or** `pdftotext`
+  (poppler) **or** the `pypdf` module; install: `uv tool install marker-pdf` ·
+  `pip install pymupdf4llm` · `sudo apt install poppler-utils` ·
   `pip install pypdf`
 - `.mobi` `.azw3` — needs: `mobi` module, `kindlepack`, or Calibre; install:
   `pip install mobi`
 
 Do not assume Calibre. If a dependency is missing the script names it. Install
-that, or extract the text yourself.
+that, or extract the text yourself. For PDFs, `uv tool install marker-pdf` is the
+one install worth doing: Datalab's marker yields markdown with layout, headings
+and tables, and OCRs scanned pages itself. `pip install pymupdf4llm` is the fast
+fallback.
 
 ## When the split looks wrong
 
@@ -45,9 +52,10 @@ sections is worse than no digest.
 ## Extraction failures
 
 If text comes out scrambled, encoded wrong, or nearly empty, say so in one line
-and stop. Scanned books need OCR (`ocrmypdf`), a separate install, not something
-to improvise around. Never write a chapter summary from a chapter you could not
-read.
+and stop. Scanned books need OCR: use marker (it OCRs itself), or install
+Tesseract and rerun `--pdf-engine pymupdf`, or `ocrmypdf` a copy first — not
+something to improvise around. Never write a chapter summary from a chapter you
+could not read.
 
 ## Re-reading cheaply
 
