@@ -4,6 +4,9 @@ agent: build
 subagent: false
 ---
 
-Load the skill with ID `poteto-mode` using the skill tool, then follow it exactly for this request:
+# Poteto mode
+
+Load the skill with ID `poteto-mode` using the skill tool, then follow it
+exactly for this request:
 
 $ARGUMENTS
