@@ -13,6 +13,9 @@ Steps (be concise when reporting; sacrifice grammar for concision):
 3. Create a herdr worktree workspace from it:
    `herdr worktree create --branch pr-<N> --base pr-<N> --label "PR <N>" --focus --trust-repository`
    Note the returned `workspace_id` and worktree path. If the worktree already exists, use `herdr worktree open --branch pr-<N> --focus --trust-repository` instead.
+   Then set the upstream so `git pull` in the worktree fetches the latest PR commits (works for forks too):
+   `git -C <worktree> config branch.pr-<N>.remote origin && git -C <worktree> config branch.pr-<N>.merge refs/pull/<N>/head`
+   If the worktree already existed, run `git -C <worktree> pull --ff-only` to update it.
 4. Create a new tab in that workspace and start tuicr there:
    - `herdr tab create --workspace <ws> --cwd <worktree> --label tuicr --focus`
    - `herdr pane run <new pane_id> "tuicr pr <N>"`
