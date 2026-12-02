@@ -166,6 +166,10 @@ are loaded when present and are not part of the repo.
   `opencode-quill` and `@plannotator/opencode` plugins. RTK is wired up by
   `rtk init -g --opencode`, which writes its own plugin file instead of the
   broken `openrtk` package.
+- `.config/opencode/AGENTS.md` - global agent rules. Currently: book,
+  chapter, digest and document-under-review questions (including Ask AI in
+  plannotator) are answered from the model's own knowledge plus a Kagi search
+  through the `browse` MCP server, with the web sources cited as links.
 
 ### macOS automation
 
