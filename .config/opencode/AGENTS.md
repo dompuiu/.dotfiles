@@ -13,9 +13,9 @@
 - Read the top 2-3 relevant results, then combine them with what you already
   know and give the best answer you can: fix your own errors and fill gaps from
   the sources, but do not let a weak result override solid knowledge.
-- Cite every web-sourced claim as a Markdown link `[title](url)`. Leave claims
-  that come from your own knowledge uncited rather than pinning a search result
-  on them.
+- Cite every web-sourced claim as a Markdown link `[title](url)`, and cite only
+  pages you actually opened. Leave claims that come from your own knowledge
+  uncited rather than pinning a search result on them.
 - One or two searches is enough. If `browse` is unavailable or Kagi shows a bot
   challenge, say the search did not run and answer from your own knowledge.
 
