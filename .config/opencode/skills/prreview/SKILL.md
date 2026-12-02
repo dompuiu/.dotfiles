@@ -1,0 +1,106 @@
+---
+name: prreview
+description: Review a GitHub PR or the current branch/worktree in herdr + tuicr, leaving draft tuicr comments (never published). Use when asked to review a PR, review your own branch before opening a PR, or when told to run /prreview.
+---
+
+# PR review
+
+Target: a PR (URL, `owner/repo#N`, number) or nothing (current branch).
+
+Be concise when reporting; sacrifice grammar for concision.
+
+Two modes:
+
+- **Mode A** — the target is empty: review the current branch/worktree
+  (committed + uncommitted changes) against the primary branch.
+- **Mode B** — the target is a PR (URL, `owner/repo#N`, or number): review
+  that PR in a new herdr worktree.
+
+tuicr always reviews a local git range (`-r`), never `tuicr pr`, so GitHub's
+file-count limit on large PRs doesn't matter.
+
+## Mode A: no argument
+
+1. Find the primary branch: `git symbolic-ref --short refs/remotes/origin/HEAD`
+   (strip `origin/`); fall back to `main`, then `master`. Run
+   `git fetch origin <primary>`.
+2. If the current branch is the primary branch, stop and tell the user there is
+   nothing to review.
+3. `MB=$(git merge-base origin/<primary> HEAD)`. Repo root:
+   `git rev-parse --show-toplevel`.
+4. Open tuicr in a new tab of the current herdr workspace
+   (`$HERDR_WORKSPACE_ID`, or the focused pane's workspace from
+   `herdr pane list`):
+   - `herdr tab create --workspace <ws> --cwd <root> --label tuicr --focus`
+   - `herdr pane run <new pane_id> "tuicr -r <MB>..HEAD -w"`
+   - `herdr tab focus <tab_id>`
+5. Review the diff `git diff <MB>` (includes uncommitted changes) plus untracked
+   files from `git status --porcelain`. Then follow **Review and comments**.
+
+## Mode B: PR
+
+1. Parse the PR number/repo. Run
+   `gh pr view <N> --json title,headRefName,baseRefName` (do NOT request
+   `files`; it fails on large PRs). Get the file list from git later.
+2. Fetch the PR head: `git fetch origin pull/<N>/head:pr-<N>`.
+3. Create a herdr worktree workspace:
+
+   ```bash
+   herdr worktree create --branch pr-<N> --base pr-<N> --label "PR <N>" \
+     --focus --trust-repository
+   ```
+
+   Note the returned `workspace_id` and worktree path. If the worktree already
+   exists, use `herdr worktree open --branch pr-<N> --focus --trust-repository`
+   instead. Set the upstream so `git pull` in the worktree fetches the latest PR
+   commits (works for forks too):
+
+   ```bash
+   git -C <worktree> config branch.pr-<N>.remote origin
+   git -C <worktree> config branch.pr-<N>.merge refs/pull/<N>/head
+   ```
+
+   If the worktree already existed, run `git -C <worktree> pull --ff-only` to
+   update it.
+
+4. In the worktree: `git fetch origin <base>` and
+   `MB=$(git merge-base origin/<base> HEAD)`.
+5. Start opencode (empty, no prompt) in the workspace's first-tab terminal pane:
+   find it with `herdr pane list` (pane in workspace `<ws>`), then
+   `herdr pane run <pane_id> "opencode"`. Skip if that pane already runs
+   opencode.
+6. Open tuicr in a second tab:
+   - `herdr tab create --workspace <ws> --cwd <worktree> --label tuicr --focus`
+   - `herdr pane run <new pane_id> "tuicr -r <MB>..HEAD"`
+   - `herdr tab focus <tab_id>`
+7. Review the diff `git diff <MB>..HEAD` in the worktree. Then follow **Review
+   and comments**.
+
+## Review and comments
+
+1. Get changed files with `git diff --stat` / `--name-status` for the range
+   above. Focus on non-deleted source changes, config/build/CI changes, dangling
+   references to removed things (`git grep`), test coverage loss, flakiness,
+   security, correctness bugs. Read the actual code before claiming issues.
+2. Find the tuicr session slug with `tuicr review list` (run inside the
+   repo/worktree; pick the session matching the range just opened).
+3. Add draft comments with
+
+   ```bash
+   tuicr review add --session <slug> --username "<your model name>" \
+     [--target-file <path> --line <n> [--side old]] "<comment>"
+   ```
+
+   - One review-level summary comment first: what the change does, how the
+     pieces fit together, key risks.
+   - Walkthrough: one comment per file/module/logical section (on its first
+     changed line) explaining what happens there and why, so the reader
+     understands the code. Group small related files where sensible.
+   - Line comments on specific spots. Prefix important ones with
+     `PAY ATTENTION:`, minor ones with `Nit:`.
+   - Use `--side old` for lines in deleted files. Do NOT submit/publish the
+     review to GitHub.
+
+4. Tell the user tuicr may need reloading to see comments added after it
+   started, then walk them through: setup summary, overview, per-module
+   walkthrough, numbered "pay attention" items, minor items, short verdict.
