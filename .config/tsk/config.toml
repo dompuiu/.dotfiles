@@ -100,33 +100,31 @@ branch {branch}, based on {base}.
 1. Run `tsk guide`, then `tsk list {number} --json`. The task notes are
    your brief.
 2. Read the repo's agent instructions (AGENTS.md or CLAUDE.md) if present.
-3. Work only on {branch}. Run the project's checks before saying you are
-   done.
-4. Commit your work on {branch}. Do not push and do not open a pull request;
+3. Work only on {branch}. Implement using the `implement` skill. Run the
+   project's checks before saying you are done.
+4. Run two sub-agents: one using the `code-review` skill, one using the
+   `code-simplification` skill. Address their findings.
+5. Commit your work on {branch}. Do not push and do not open a pull request;
    the human opens it after reviewing.
-5. Set the task to review with what you did and what to check:
+6. For the human: load the `prreview` skill and follow it with no target,
+   using `{base}` as the primary branch. Do not change code in this step;
+   leave the tuicr draft comments so the human can understand what was done.
+   Confirm the tuicr tab and session exist and the comments were added; if
+   anything failed, say so in `--done` in the next step.
+7. Set the task to review with what you did and what to check:
    `tsk status {number} review --on {on} --done "…" --check "…"`, one
    `--check` per thing to verify, adding `--next` for what comes after.
    When you need a decision, block it with your question: `tsk status
    {number} blocked --on {on} --why "…"`, adding `--needs` and one
    `--option` per choice, then stop. If your notes name someone else to
    hand it to, use that name instead of {on}.
-6. On a relaunch, first read whichever record closed last (`closed_at`)
+8. On a relaunch, first read whichever record closed last (`closed_at`)
    in `tsk list {number} --json`: the `replies` of the last `past_blocks`
    entry, or the `feedback` and failed `checks` of the last `past_reviews`
    entry when it was `sent_back`.
-7. A message `[tsk T{number} sent back] …` is review feedback, with any
-   failed checks: address it, then set review again.
-8. Never set the task to done; the person who reviews it does.
-
-Process
-- Implement using the `implement` skill.
-- Then run two sub-agents: one using the `code-review` skill, one using the
-  `code-simplification` skill. Address their findings and commit the fixes.
-- Last, before setting the task to review, for the human: load the `prreview`
-  skill and follow it with no target, using `{base}` as the primary branch. Do
-  not change code in this step; leave the tuicr draft comments so the human can
-  understand what was done."""
+9. A message `[tsk T{number} sent back] …` is review feedback, with any
+   failed checks: address it, commit, then set review again.
+10. Never set the task to done; the person who reviews it does."""
 
 # `env` sets variables for that agent only, here to mark its commits as the
 # agent's. Do not put API keys here: this file is plain text.
