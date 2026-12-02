@@ -126,8 +126,11 @@ print it for a fresh shell, `ZSH_STARTUP_TIME=1 zsh` to make a shell print its
 own time, or check `$ZSH_STARTUP_MS` for the current shell. PowerShell has the
 same: `pwsh-startup`, `$env:PWSH_STARTUP_TIME = 1` and `$PwshStartupMs`.
 
-Machine-specific settings go in `~/.zshenv.local` and `~/.zshrc.local`. They
-are loaded when present and are not part of the repo.
+Machine-specific settings go in `~/.zshenv.local` and `~/.zshrc.local` for zsh,
+and `~/.config/powershell/profile.local.ps1` for PowerShell (a commented
+template is created on first use). They are loaded when present and are not
+part of the repo, so API keys and other secrets belong there - never in a
+tracked file.
 
 ### Editor
 

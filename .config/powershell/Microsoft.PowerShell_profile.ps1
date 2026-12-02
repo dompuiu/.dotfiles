@@ -37,6 +37,12 @@ if ($init = Get-CachedInit zoxide { zoxide init powershell --cmd cd }) { . $init
 if ($init = Get-CachedInit tuios { tuios completion powershell }) { . $init }
 Remove-Variable init -ErrorAction SilentlyContinue
 
+# Machine-local settings: env vars, API keys, PATH tweaks. This file is not in
+# the repo, so nothing here is committed or symlinked. The zsh equivalent is
+# ~/.zshenv.local.
+$localProfile = Join-Path $HOME '.config/powershell/profile.local.ps1'
+if (Test-Path -LiteralPath $localProfile) { . $localProfile }
+
 function pwsh-startup {
     $env:PWSH_STARTUP_TIME = 1
     try { & (Get-Process -Id $PID).Path -NoLogo -Command exit }
