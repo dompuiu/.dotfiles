@@ -32,6 +32,14 @@ cite the passage, and raise the difficulty.
 6. **Verdicts ≤ 150 words.** No "great question", no praise padding, no
    restating the question.
 7. **Never ask "does that make sense?"** Ask a question with a right answer.
+8. **Markdown files pass lint.** Every `.md` you write (`PLAN.md`, `MAP.md`,
+   `QUESTIONS.md`, `PROGRESS.md`) must pass markdownlint; leave `NOTES.md` prose
+   as the user wrote it. Look for `.markdownlint.{json,jsonc,yaml,yml,cjs,js,mjs}`
+   or a `markdownlint` key in `package.json`, from the workspace root up to the
+   filesystem root. Run `npx --yes markdownlint-cli2 --config <config> <files>`
+   with the config you find, or `npx --yes markdownlint-cli2 <files>` with none,
+   using defaults. If node is missing, apply those rules by hand. Fix the prose,
+   never add `markdownlint-disable` comments, and never lint `source/*.md`.
 
 ## Workspace
 
@@ -73,7 +81,8 @@ Ask, one at a time, at most four:
 3. Depth: skim for the argument, or work the whole thing?
 4. Realistic minutes per session?
 
-If the start dir is a git repo, say once in one line that `<slug>/` will be untracked there.
+If the start dir is a git repo, say once in one line that `<slug>/` will be
+untracked there.
 
 Write `PLAN.md`. Then ingest.
 
@@ -131,6 +140,7 @@ Append to `NOTES.md` under `## Synthesis` using the user's answers.
 
 ### 6. Finish
 
+- Lint the files you wrote before reporting (rule 8).
 - One-page "what I now believe and why" written by the user, you only editing.
 - 20-question final test drawn from every missed item, hardest first.
 

@@ -41,6 +41,14 @@ they want retrieval practice, point them at `deep-read` on the same workspace.
    attributions, active voice, concrete nouns. Quotes and the author's terms are
    exempt. The page builder scans for the word list and exits non-zero under
    `--strict`.
+9. **Markdown files pass lint.** Every `.md` you write (`PLAN.md`,
+   `summaries/*.md`, `DIGEST.md`) must pass markdownlint. Look for
+   `.markdownlint.{json,jsonc,yaml,yml,cjs,js,mjs}` or a `markdownlint` key in
+   `package.json`, from the workspace root up to the filesystem root. Run
+   `npx --yes markdownlint-cli2 --config <config> <files>` with the config you
+   find, or `npx --yes markdownlint-cli2 <files>` with none, using defaults.
+   If node is missing, apply those rules by hand. Fix the prose, never add
+   `markdownlint-disable` comments, and never lint `source/*.md`.
 
 ## Workspace
 
@@ -136,7 +144,8 @@ which parts. Write it last, because the summaries are the evidence for it.
 
 ### 6. Finish
 
-Say in one message: chapters summarized, total words, the page path, and the
+Lint the files you wrote before reporting (rule 9). Say in one message: chapters
+summarized, total words, the page path, and the
 chapter-to-takeaway table. Offer `--merge` if they want a single markdown file.
 Do not paste summaries into chat.
 
