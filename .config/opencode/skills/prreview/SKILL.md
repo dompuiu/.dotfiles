@@ -85,7 +85,8 @@ file-count limit on large PRs doesn't matter.
    references to removed things (`git grep`), test coverage loss, flakiness,
    security, correctness bugs. Read the actual code before claiming issues.
 2. Find the tuicr session slug with `tuicr review list` (run inside the
-   repo/worktree; pick the session matching the range just opened). tuicr may
+   repo/worktree; pick the newest session matching the range just opened; never reuse a
+   slug from an earlier run). tuicr may
    not have created it yet: if missing, `sleep 2` and retry, up to ~30s.
 3. Add draft comments with
 

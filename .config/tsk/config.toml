@@ -123,7 +123,8 @@ branch {branch}, based on {base}.
    entry, or the `feedback` and failed `checks` of the last `past_reviews`
    entry when it was `sent_back`.
 9. A message `[tsk T{number} sent back] …` is review feedback, with any
-   failed checks: address it, commit, then set review again.
+   failed checks: address it, commit, re-run step 6 (close the old tuicr tab
+   first with `herdr tab close`), then set review again.
 10. Never set the task to done; the person who reviews it does."""
 
 # `env` sets variables for that agent only, here to mark its commits as the
