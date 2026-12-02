@@ -21,13 +21,15 @@ file-count limit on large PRs doesn't matter.
 
 ## Mode A: no argument
 
-1. Find the primary branch: `git symbolic-ref --short refs/remotes/origin/HEAD`
-   (strip `origin/`); fall back to `main`, then `master`. Run
+1. Find the primary branch. If the caller supplied a base branch, use it.
+   Otherwise: `git symbolic-ref --short refs/remotes/origin/HEAD` (strip
+   `origin/`); fall back to `main`, then `master`. Run
    `git fetch origin <primary>`.
 2. If the current branch is the primary branch, stop and tell the user there is
    nothing to review.
-3. `MB=$(git merge-base origin/<primary> HEAD)`. Repo root:
-   `git rev-parse --show-toplevel`.
+3. `MB=$(git merge-base origin/<primary> HEAD)` (if the fetch failed because
+   the branch is local-only, use `<primary>` instead of `origin/<primary>`).
+   Repo root: `git rev-parse --show-toplevel`.
 4. Open tuicr in a new tab of the current herdr workspace
    (`$HERDR_WORKSPACE_ID`, or the focused pane's workspace from
    `herdr pane list`):
@@ -83,7 +85,8 @@ file-count limit on large PRs doesn't matter.
    references to removed things (`git grep`), test coverage loss, flakiness,
    security, correctness bugs. Read the actual code before claiming issues.
 2. Find the tuicr session slug with `tuicr review list` (run inside the
-   repo/worktree; pick the session matching the range just opened).
+   repo/worktree; pick the session matching the range just opened). tuicr may
+   not have created it yet: if missing, `sleep 2` and retry, up to ~30s.
 3. Add draft comments with
 
    ```bash
