@@ -23,6 +23,11 @@ from pathlib import Path
 
 SECTION = re.compile(r"(?m)^##\s+(.+?)\s*$")
 LABEL = re.compile(r"(?m)^\*\*(.+?)\*\*\s*:?\s*$")
+HEAD_LABEL = re.compile(r"(?m)^#{2,6}\s+(.+?)\s*$")
+LABELS = {
+    "answers", "thesis", "the argument", "key ideas", "evidence",
+    "concepts", "tension", "quote", "so what", "skim",
+}
 CH_NUM = re.compile(r"^(?:ch(?:apter)?\s*)?0*(\d{1,3})\b", re.IGNORECASE)
 BULLET = re.compile(r"^[-*]\s+(.*)$")
 ORDERED = re.compile(r"^\d+[.)]\s+(.*)$")
@@ -71,6 +76,17 @@ def chapter_title(title: str) -> str:
     return title
 
 
+def normalize_labels(text: str) -> str:
+    """Turn `## The argument` style heading labels back into **The argument**."""
+    def repl(m: re.Match) -> str:
+        title = m.group(1).strip().rstrip(":")
+        if re.sub(r"\s+", " ", title).lower() in LABELS:
+            return f"**{title}**"
+        return m.group(0)
+
+    return HEAD_LABEL.sub(repl, text)
+
+
 def blocks(body: str) -> list[tuple[str, str]]:
     """Split a chapter body on **Label** lines -> [(label, text)]."""
     parts = LABEL.split(body)
@@ -115,16 +131,28 @@ def md(text: str) -> str:
 
         if BULLET.match(s):
             items = []
-            while i < len(lines) and (m := BULLET.match(lines[i].strip())):
-                items.append(m.group(1))
+            while i < len(lines):
+                cur = lines[i].strip()
+                if m := BULLET.match(cur):
+                    items.append(m.group(1))
+                elif items and cur and not cur.startswith(">") and not ORDERED.match(cur):
+                    items[-1] += " " + cur
+                else:
+                    break
                 i += 1
             out.append("<ul>" + "".join(f"<li>{inline(x)}</li>" for x in items) + "</ul>")
             continue
 
         if ORDERED.match(s):
             items = []
-            while i < len(lines) and (m := ORDERED.match(lines[i].strip())):
-                items.append(m.group(1))
+            while i < len(lines):
+                cur = lines[i].strip()
+                if m := ORDERED.match(cur):
+                    items.append(m.group(1))
+                elif items and cur and not cur.startswith(">") and not BULLET.match(cur):
+                    items[-1] += " " + cur
+                else:
+                    break
                 i += 1
             out.append("<ol>" + "".join(f"<li>{inline(x)}</li>" for x in items) + "</ol>")
             continue
@@ -187,11 +215,17 @@ def parse_summaries(folder: Path) -> dict[str, dict]:
     if not folder.is_dir():
         return out
     for path in sorted(folder.glob("*.md")):
-        text = read(path)
+        text = normalize_labels(read(path))
         found = sections(text)
-        if not found:
-            continue
-        heading, body = found[0]
+        if found:
+            heading, body = found[0]
+        else:
+            # Heading-style files: `# 03 · Title` then label headings.
+            m = re.match(r"(?m)^#\s+(.+?)\s*$", text)
+            if not m:
+                continue
+            heading = m.group(1)
+            body = text[m.end():]
         out[chapter_id(heading)] = {
             "title": chapter_title(heading),
             "blocks": blocks(body),
