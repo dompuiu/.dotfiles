@@ -1,0 +1,32 @@
+#!/bin/bash
+# PATH wrapper for herdr, installed as /usr/local/bin/herdr (see
+# bin/install-software). The repo copy is the source; the installed copy is the
+# one the SSH bridge runs.
+#
+# `herdr --remote` starts the server in WSL as `herdr remote-client-bridge` over
+# SSH. That session gets PATH from /etc/environment only: no Homebrew, bob,
+# pnpm or ~/.local/bin, so panes and plugin actions cannot find nvim, fzf, jq
+# or tsk. /usr/local/bin is the first herdr on the sshd PATH, so this wrapper
+# restores the dirs .config/zsh/.zshrc adds before exec'ing the real binary.
+# It must stay a plain script: a symlink to Homebrew would lose the PATH work.
+
+for dir in \
+  "$HOME/.local/bin" \
+  /home/linuxbrew/.linuxbrew/bin \
+  /home/linuxbrew/.linuxbrew/sbin \
+  /opt/homebrew/bin \
+  /opt/homebrew/sbin \
+  "$HOME/.local/share/pnpm/bin" \
+  "$HOME/.local/share/bob/nvim-bin" \
+  "$HOME/.cargo/bin" \
+  "$HOME/.local/share/mise/shims"; do
+  [[ -d $dir ]] && PATH="$dir:$PATH"
+done
+export PATH
+
+for herdr in /home/linuxbrew/.linuxbrew/bin/herdr /opt/homebrew/bin/herdr; do
+  [[ -x $herdr ]] && exec "$herdr" "$@"
+done
+
+echo "herdr: real herdr not found in the Homebrew prefixes" >&2
+exit 127

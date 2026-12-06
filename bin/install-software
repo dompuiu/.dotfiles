@@ -155,6 +155,27 @@ fi
 for formula in starship tree-sitter-cli fd ripgrep bat eza zoxide lazygit git-delta jq herdr tuios tuicr; do
   ensure "$formula"
 done
+
+# Herdr over SSH (Windows `herdr --remote`, WSL) starts the WSL server from
+# sshd, whose PATH is /etc/environment: no Homebrew, bob, pnpm or ~/.local/bin,
+# so panes and plugin actions cannot find nvim, fzf, jq or tsk. /usr/local/bin
+# holds the first herdr on that PATH, so install bin/herdr there as a wrapper
+# that adds the shell profile's dirs before exec'ing the Homebrew binary.
+if [[ $os == linux ]]; then
+  wrapper_src=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/bin/herdr
+  wrapper_dst=/usr/local/bin/herdr
+  if [[ -f $wrapper_src ]] && ! cmp -s "$wrapper_src" "$wrapper_dst"; then
+    if [[ -w $(dirname "$wrapper_dst") ]]; then
+      run "install herdr PATH wrapper" install -m 0755 "$wrapper_src" "$wrapper_dst"
+    elif sudo -n true 2>/dev/null; then
+      run "install herdr PATH wrapper" sudo install -m 0755 "$wrapper_src" "$wrapper_dst"
+    else
+      echo "Skipped the herdr PATH wrapper ($wrapper_dst is not writable)." >&2
+      echo "  Run: sudo install -m 0755 $wrapper_src $wrapper_dst" >&2
+    fi
+  fi
+fi
+
 ensure plannotator/tap/plannotator-tui
 ensure_opencode
 ensure_plannotator
