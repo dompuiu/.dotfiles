@@ -215,6 +215,18 @@ if command -v opencode >/dev/null 2>&1; then
   $install_only || run "opencode plugin update" opencode plugin update
 fi
 
+echo "== opencode browse =="
+if command -v browse >/dev/null 2>&1 && $install_only; then
+  :
+elif command -v pnpm >/dev/null 2>&1; then
+  run "install browse" pnpm add -g @opencode/browse
+else
+  echo "pnpm not found; skipped browse."
+fi
+# `browse install` opens the Chrome Web Store and pairs the extension, so it
+# stays a manual step. The mcp.browse entry is already in opencode.jsonc.
+command -v browse >/dev/null 2>&1 && echo "Next: run 'browse install' once to add the Chrome extension and pair it."
+
 if command -v rtk >/dev/null 2>&1; then
   echo "== rtk init =="
   run "rtk init -g --opencode" rtk init -g --opencode

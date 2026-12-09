@@ -575,6 +575,20 @@ if (Get-Command opencode -ErrorAction SilentlyContinue) {
     Write-Warning 'opencode was not found; skipping its plugins.'
 }
 
+Write-Host '== opencode browse =='
+if ((Get-Command browse -ErrorAction SilentlyContinue) -and $InstallOnly) {
+    Write-Host 'OK: browse (installed)'
+} elseif (Get-Command pnpm -ErrorAction SilentlyContinue) {
+    Invoke-Native 'install browse' 'pnpm' @('add', '-g', '@opencode/browse')
+} else {
+    Write-Warning 'pnpm was not found; skipping browse.'
+}
+# `browse install` opens the Chrome Web Store and pairs the extension, so it
+# stays a manual step. The mcp.browse entry is already in opencode.jsonc.
+if (Get-Command browse -ErrorAction SilentlyContinue) {
+    Write-Host "Next: run 'browse install' once to add the Chrome extension and pair it."
+}
+
 Write-Host '== rtk init =='
 if (Get-Command rtk -ErrorAction SilentlyContinue) {
     Invoke-Native 'rtk init -g --opencode' 'rtk' @('init', '-g', '--opencode')
