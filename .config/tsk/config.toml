@@ -91,6 +91,10 @@
 # [agent.codex]
 # command = ["codex"]
 
+# Bare "opencode" on purpose: portable across machines. On the Windows
+# machine where mise's npm opencode resolves to opencode.cmd (which Rust
+# refuses to spawn with a multiline argument), ~/.local/bin/opencode.ps1
+# (machine-local, not in dotfiles) shadows it and calls the real exe.
 [agent.opencode]
 command = ["opencode", "--prompt"]
 prompt = """
