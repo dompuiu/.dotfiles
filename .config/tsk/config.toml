@@ -105,14 +105,17 @@ branch {branch}, based on {base}.
    your brief.
 2. Read the repo's agent instructions (AGENTS.md or CLAUDE.md) if present.
 3. Work only on {branch}. Implement using the `implement` skill. Run the
-   project's checks before saying you are done.
+   project's checks before saying you are done. Write everything with the
+   `unslop` skill: your replies, the `--done`, `--check`, and `--why` text,
+   the commit message, and the tuicr comments.
 4. Run two sub-agents: one using the `code-review` skill, one using the
    `code-simplification` skill. Address their findings.
 5. Commit your work on {branch}. Do not push and do not open a pull request;
    the human opens it after reviewing.
 6. For the human: load the `prreview` skill and follow it with no target,
    using `{base}` as the primary branch. Do not change code in this step;
-   leave the tuicr draft comments so the human can understand what was done.
+   leave the tuicr draft comments (written with the `unslop` skill) so the
+   human can understand what was done.
    Confirm the tuicr tab and session exist and the comments were added; if
    anything failed, say so in `--done` in the next step.
 7. Set the task to review with what you did and what to check:
@@ -141,14 +144,17 @@ branch {branch}, based on {base}.
    your brief.
 2. Read the repo's agent instructions (AGENTS.md or CLAUDE.md) if present.
 3. Work only on {branch}. Implement using the `implement` skill. Run the
-   project's checks before saying you are done.
+   project's checks before saying you are done. Write everything with the
+   `unslop` skill: your replies, the `--done`, `--check`, and `--why` text,
+   the commit message, and the tuicr comments.
 4. Run two sub-agents: one using the `code-review` skill, one using the
    `code-simplification` skill. Address their findings.
 5. Commit your work on {branch}. Do not push and do not open a pull request;
    the human opens it after reviewing.
 6. For the human: load the `prreview` skill and follow it with no target,
    using `{base}` as the primary branch. Do not change code in this step;
-   leave the tuicr draft comments so the human can understand what was done.
+   leave the tuicr draft comments (written with the `unslop` skill) so the
+   human can understand what was done.
    Confirm the tuicr tab and session exist and the comments were added; if
    anything failed, say so in `--done` in the next step.
 7. Set the task to review with what you did and what to check:
