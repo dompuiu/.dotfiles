@@ -44,6 +44,13 @@ while IFS=' ' read -r b t; do
   [ "$t" = "[gone]" ] && gone[$b]=1
 done < <(git for-each-ref --format='%(refname:short) %(upstream:track)' refs/heads)
 
+# subjects of every commit on the base, to spot branches whose commits were
+# rebased/rewritten into the base (new shas, same messages)
+declare -A base_subject=()
+while IFS= read -r s; do
+  [ -n "$s" ] && base_subject[$s]=1
+done < <(git log --format=%s "$base")
+
 deleted=0
 kept=0
 seen=0
@@ -59,10 +66,20 @@ for b in $(git for-each-ref --format='%(refname:short)' refs/heads); do
     unique=$(git cherry "$base" "$b" | grep -c '^+')
     if [ "$unique" = 0 ]; then
       reason=patch-merged
-    elif [ "$unmerged" = 1 ]; then
-      reason="unmerged $unique/$(git rev-list --count "$base..$b")"
     else
-      continue
+      total=$(git rev-list --count --no-merges "$base..$b")
+      missing=0
+      while IFS= read -r s; do
+        [ -n "${base_subject[$s]:-}" ] || missing=$((missing+1))
+      done < <(git log --no-merges --format=%s "$base..$b")
+
+      if [ "$total" -gt 0 ] && [ "$missing" = 0 ]; then
+        reason="subject-merged $total/$total"
+      elif [ "$unmerged" = 1 ]; then
+        reason="unmerged $unique/$total"
+      else
+        continue
+      fi
     fi
   fi
 
