@@ -32,10 +32,24 @@ file-count limit on large PRs doesn't matter.
    Repo root: `git rev-parse --show-toplevel`.
 4. Open tuicr in a new tab of the current herdr workspace
    (`$HERDR_WORKSPACE_ID`, or the focused pane's workspace from
-   `herdr pane list`):
-   - `herdr tab create --workspace <ws> --cwd <root> --label tuicr --focus`
-   - `herdr pane run <new pane_id> "tuicr -r <MB>..HEAD -w"`
-   - `herdr tab focus <tab_id>`
+   `herdr pane list`). Herdr focus is global: `tab focus` and
+   `tab create --focus` move every attached client, even across
+   worktrees. Focus the tab only when the human is already in `<ws>`;
+   otherwise select it inside `<ws>` and put their workspace back, so
+   switching there later lands on tuicr:
+
+   ```bash
+   view=$(herdr workspace list | jq -r '.result.workspaces[] | select(.focused) | .workspace_id' | head -n1)
+   created=$(herdr tab create --workspace <ws> --cwd <root> --label tuicr --focus)
+   tab=$(printf '%s' "$created" | jq -r '.result.tab.tab_id')
+   pane=$(printf '%s' "$created" | jq -r '.result.root_pane.pane_id')
+   if [ -n "$view" ] && [ "$view" != "<ws>" ]; then
+     herdr workspace focus "$view"
+   else
+     herdr tab focus "$tab"
+   fi
+   herdr pane run "$pane" "tuicr -r <MB>..HEAD -w"
+   ```
 5. Review the diff `git diff <MB>` (includes uncommitted changes) plus untracked
    files from `git status --porcelain`. Then follow **Review and comments**.
 
@@ -49,11 +63,15 @@ file-count limit on large PRs doesn't matter.
 
    ```bash
    herdr worktree create --branch pr-<N> --base pr-<N> --label "PR <N>" \
-     --focus --trust-repository
+     --no-focus --trust-repository
    ```
 
+   Do not focus the new workspace: setup must not yank the human out of
+   whatever worktree they are in. It appears in the sidebar; the tuicr
+   tab is preselected there (step 6), so opening it later lands on tuicr.
+
    Note the returned `workspace_id` and worktree path. If the worktree already
-   exists, use `herdr worktree open --branch pr-<N> --focus --trust-repository`
+   exists, use `herdr worktree open --branch pr-<N> --no-focus --trust-repository`
    instead. Set the upstream so `git pull` in the worktree fetches the latest PR
    commits (works for forks too):
 
@@ -71,10 +89,22 @@ file-count limit on large PRs doesn't matter.
    find it with `herdr pane list` (pane in workspace `<ws>`), then
    `herdr pane run <pane_id> "opencode"`. Skip if that pane already runs
    opencode.
-6. Open tuicr in a second tab:
-   - `herdr tab create --workspace <ws> --cwd <worktree> --label tuicr --focus`
-   - `herdr pane run <new pane_id> "tuicr -r <MB>..HEAD"`
-   - `herdr tab focus <tab_id>`
+6. Open tuicr in a second tab, using the same focus policy as Mode A
+   step 4 (the new workspace is not the human's current one, so this
+   preselects tuicr without moving them):
+
+   ```bash
+   view=$(herdr workspace list | jq -r '.result.workspaces[] | select(.focused) | .workspace_id' | head -n1)
+   created=$(herdr tab create --workspace <ws> --cwd <worktree> --label tuicr --focus)
+   tab=$(printf '%s' "$created" | jq -r '.result.tab.tab_id')
+   pane=$(printf '%s' "$created" | jq -r '.result.root_pane.pane_id')
+   if [ -n "$view" ] && [ "$view" != "<ws>" ]; then
+     herdr workspace focus "$view"
+   else
+     herdr tab focus "$tab"
+   fi
+   herdr pane run "$pane" "tuicr -r <MB>..HEAD"
+   ```
 7. Review the diff `git diff <MB>..HEAD` in the worktree. Then follow **Review
    and comments**.
 
