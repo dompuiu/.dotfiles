@@ -32,4 +32,3 @@
   (book claims keep their `chNN` or line reference).
 - One or two searches plus one round of page reads is enough. If no search ran,
   say so and answer from your own knowledge.
-
