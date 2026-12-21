@@ -147,6 +147,15 @@ ensure_plannotator() {
   run "install plannotator" bash -c 'f=$(mktemp) && curl -fsSL https://plannotator.ai/install.sh -o "$f" && bash "$f" --minimal --non-interactive; rc=$?; rm -f "$f"; exit $rc'
 }
 
+# win32yank bridges Neovim's clipboard to Windows from WSL. It is a Windows
+# executable on the Linux PATH; WSL interop runs it without appendWindowsPath.
+ensure_win32yank() {
+  [[ $os == linux && -r /proc/version ]] || return 0
+  grep -qi microsoft /proc/version || return 0
+  command -v win32yank.exe >/dev/null 2>&1 && return 0
+  run "install win32yank.exe" bash -c 'd=$(mktemp -d) && mkdir -p "$HOME/.local/bin" && curl -fsSL https://github.com/equalsraf/win32yank/releases/download/v0.1.1/win32yank-x64.zip -o "$d/w.zip" && unzip -jo "$d/w.zip" win32yank.exe -d "$HOME/.local/bin" >/dev/null && chmod +x "$HOME/.local/bin/win32yank.exe"; rc=$?; rm -rf "$d"; exit $rc'
+}
+
 echo "== Core tools =="
 # Homebrew 6 loads a third-party tap only after trusting it once.
 if brew help trust >/dev/null 2>&1; then
@@ -179,6 +188,7 @@ fi
 ensure plannotator/tap/plannotator-tui
 ensure_opencode
 ensure_plannotator
+ensure_win32yank
 
 # Prefer whatever another manager already provides (bob's nvim, mise's fzf).
 ensure_if_missing neovim nvim

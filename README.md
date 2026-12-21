@@ -74,7 +74,8 @@ script again.
   adds the macOS casks.
 - `bin/install-software.ps1` - Windows version: winget first, then mise for
   Node, Python, Rust, herdr, tuios, opencode, tree-sitter, rtk and
-  `plannotator-tui`. Removes Node/Python/Rustup/fnm that winget installed so
+  `plannotator-tui`. On WSL it also installs `win32yank.exe` for the Neovim
+  clipboard. Removes Node/Python/Rustup/fnm that winget installed so
   there is one copy. Hand-installs the last resort (PowerShell 7, tuicr,
   plannotator), the FiraCode Nerd Font and the npx skills, and junctions the
   Understand-Anything skills.
@@ -136,7 +137,9 @@ tracked file.
 
 - `.config/nvim` - [LazyVim](https://www.lazyvim.org/): Tokyo Night,
   gitsigns, markdown preview, `ctrl+h/j/k/l` window navigation, and
-  `<leader>a` in visual mode to annotate the selection in Herdr.
+  `<leader>a` in visual mode to annotate the selection in Herdr. On WSL
+  the clipboard uses `win32yank.exe` (installed by
+  `bin/install-software`) so yanks and mouse selections reach Windows.
 
 ### Terminals and workspace managers
 

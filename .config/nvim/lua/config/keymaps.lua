@@ -51,6 +51,10 @@ for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) d
   end, { silent = true, desc = "Navigate " .. direction .. " through TUIOS" })
 end
 
+-- Copy a mouse drag selection to the clipboard on release (inside herdr,
+-- nvim owns the mouse via 'mouse=a', so herdr does not copy it for us).
+keymap("x", "<LeftRelease>", '"+y', { desc = "Copy mouse selection" })
+
 -- Send the selection to Herdr Annotate (herdr-annotate plugin). It cannot read
 -- a Neovim selection, so hand it over in a file: the plugin looks in
 -- $XDG_RUNTIME_DIR (else the system temp dir), under herdr-annotate-<uid>, and
